@@ -1,1 +1,36 @@
-
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TTS & Word Wheel LIVE — Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:16px;background:#101525;color:#eef2ff;font:16px system-ui;max-width:850px;margin:auto}
+.card{background:#1b2740;border:1px solid #344665;border-radius:15px;padding:15px;margin:12px 0}
+h1{font-size:22px}.muted{color:#aab7d0;font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap}
+input,select{min-width:0;flex:1;padding:12px;border-radius:9px;border:1px solid #465979;background:#101a2c;color:white}
+button{padding:12px 14px;border:0;border-radius:9px;background:#6c5ce7;color:white;font-weight:700}
+button.secondary{background:#3a4b6d}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.letters{display:flex;gap:7px;flex-wrap:wrap}.letter{background:#3b4d73;padding:9px 13px;border-radius:9px;font-size:20px;font-weight:800}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #3a4965}
+#events{max-height:180px;overflow:auto;font-size:13px}.event{padding:7px 0;border-bottom:1px solid #344665}
+@media(max-width:540px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<h1>🎮 TTS & WORD WHEEL LIVE</h1><div class="muted">Demo server online • Komentar simulasi saja • Tidak terhubung ke TikTok</div>
+<div class="card"><b id="connection">Menghubungkan ke server…</b><p class="muted">Buka URL server yang sama di kedua HP. Satu perangkat dapat menjadi layar game, perangkat lain menjadi panel host.</p></div>
+<div class="card"><h2>Permainan</h2><div class="row"><select id="mode"><option value="wheel">Word Wheel</option><option value="tts">TTS</option></select><input id="target" value="KATA" placeholder="Jawaban benar"></div>
+<div class="row" style="margin-top:8px"><input id="clue" value="Susun kata dari huruf yang tersedia" placeholder="Petunjuk TTS"><button id="apply">Terapkan</button></div>
+<div id="letters" class="letters" style="margin-top:12px"></div><p id="prompt" class="muted"></p></div>
+<div class="card"><h2>Simulasi komentar penonton</h2><div class="grid"><input id="username" value="Pemain1" placeholder="Nama akun"><input id="answer" placeholder="Ketik jawaban"></div><button id="send" style="margin-top:9px">Kirim komentar demo</button><p class="muted">Komentar contoh dikirim ke server dan skor diperbarui untuk semua perangkat yang membuka server ini.</p></div>
+<div class="card"><h2>Leaderboard</h2><table><thead><tr><th>#</th><th>Pemain</th><th>Poin</th></tr></thead><tbody id="scores"><tr><td colspan="3">Belum ada skor</td></tr></tbody></table><button class="secondary" id="reset" style="margin-top:12px">Reset skor</button></div>
+<div class="card"><h2>Aktivitas</h2><div id="events">Belum ada aktivitas.</div></div>
+<script src="/socket.io/socket.io.js"></script><script>
+const socket=io();let current={};
+const $=id=>document.getElementById(id);
+socket.on("connect",()=> $("connection").textContent="● Terhubung ke server demo");
+socket.on("disconnect",()=> $("connection").textContent="○ Koneksi terputus");
+socket.on("state",s=>{current=s.game;$("mode").value=s.game.mode;$("target").value=s.game.target;$("clue").value=s.game.clue;$("prompt").textContent=s.game.mode==="tts"?s.game.clue:"Temukan kata dari kumpulan huruf.";const chars=[...s.game.target];$("letters").innerHTML=chars.map(c=>`<span class="letter">${c}</span>`).join("");$("scores").innerHTML=s.leaderboard.length?s.leaderboard.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.username)}</td><td>${p.score}</td></tr>`).join(""):'<tr><td colspan="3">Belum ada skor</td></tr>'});
+socket.on("comment_result",e=>{const d=document.createElement("div");d.className="event";d.textContent=`@${e.username}: ${e.comment} — ${e.correct?"BENAR +"+e.points:"belum tepat"}`;$("events").prepend(d)});
+$("apply").onclick=()=>socket.emit("host_set_game",{mode:$("mode").value,target:$("target").value,clue:$("clue").value});
+$("send").onclick=()=>{socket.emit("demo_comment",{username:$("username").value,comment:$("answer").value});$("answer").value=""};
+$("answer").addEventListener("keydown",e=>{if(e.key==="Enter")$("send").click()});
+$("reset").onclick=()=>{if(confirm("Reset semua skor?"))socket.emit("host_reset")};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+</script></body></html>
