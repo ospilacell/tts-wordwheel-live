@@ -1,0 +1,88 @@
+import express from 'express';
+import http from 'node:http';
+import { Server } from 'socket.io';
+import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
+import { parseGameCommand, normalizePlayer } from './src/comment-adapter.js';
+import { GameEngine } from './src/game-engine.js';
+
+const app = express();
+const httpServer = http.createServer(app);
+const io = new Server(httpServer, { cors: { origin: false } });
+const game = new GameEngine();
+const PORT = process.env.PORT || 3000;
+let live = null;
+let liveUsername = '';
+let connecting = false;
+let lastCommandAt = new Map();
+
+app.use(express.static('public'));
+app.get('/health', (_req, res) => res.json({ ok: true, app: 'tts-wordwheel-live', liveConnected: Boolean(live) }));
+
+function broadcastState() { io.emit('game-state', game.snapshot()); }
+function processChat(username, comment, source = 'tiktok') {
+  const command = parseGameCommand(comment);
+  if (!command) return;
+  const player = normalizePlayer(username);
+  const now = Date.now();
+  const throttleKey = `${player}:${command.game}:${command.answer}`;
+  if (now - (lastCommandAt.get(throttleKey) || 0) < 2500) return;
+  lastCommandAt.set(throttleKey, now);
+  const result = game.submit(player, command.game, command.answer);
+  io.emit('command-result', { player, comment: String(comment).slice(0, 160), source, ...result, at: now });
+  if (result.ok) broadcastState();
+}
+
+io.on('connection', socket => {
+  socket.emit('game-state', game.snapshot());
+  socket.emit('connector-status', { connected: Boolean(live), username: liveUsername, message: live ? `Terhubung ke @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.' });
+
+  socket.on('select-game', gameName => {
+    if (game.setActiveGame(gameName)) broadcastState();
+  });
+
+  // Demo input only tests the adapter/game engine; it is not a TikTok comment.
+  socket.on('demo-comment', payload => {
+    const player = normalizePlayer(payload?.username || 'Pemain Demo');
+    const comment = String(payload?.comment || '').slice(0, 160);
+    processChat(player, comment, 'demo');
+  });
+
+  socket.on('connect-tiktok', async raw => {
+    const username = String(raw || '').trim().replace(/^@/, '');
+    if (!/^[a-zA-Z0-9._]{2,24}$/.test(username)) {
+      socket.emit('connector-status', { connected: false, message: 'Username TikTok tidak valid.' });
+      return;
+    }
+    if (connecting) {
+      socket.emit('connector-status', { connected: false, message: 'Koneksi sedang diproses. Tunggu sebentar.' });
+      return;
+    }
+    connecting = true;
+    try {
+      if (live) { try { await live.disconnect(); } catch {} live = null; }
+      const connection = new TikTokLiveConnection(username);
+      live = connection;
+      liveUsername = username;
+      connection.on(WebcastEvent.CHAT, data => {
+        processChat(data.user?.uniqueId || data.user?.nickname || 'Penonton', data.comment || '', 'tiktok');
+      });
+      connection.on(WebcastEvent.ERROR, err => {
+        io.emit('connector-status', { connected: false, message: `Gangguan koneksi LIVE: ${String(err?.message || err).slice(0, 120)}` });
+      });
+      await connection.connect();
+      io.emit('connector-status', { connected: true, username, message: `Terhubung ke LIVE @${username}` });
+    } catch (err) {
+      live = null;
+      liveUsername = '';
+      io.emit('connector-status', { connected: false, message: `Gagal terhubung: ${String(err?.message || err).slice(0, 160)}` });
+    } finally { connecting = false; }
+  });
+
+  socket.on('disconnect-tiktok', async () => {
+    if (live) { try { await live.disconnect(); } catch {} }
+    live = null; liveUsername = '';
+    io.emit('connector-status', { connected: false, message: 'Koneksi LIVE diputus.' });
+  });
+});
+
+httpServer.listen(PORT, () => console.log(`TTS & Word Wheel LIVE listening on ${PORT}`));
