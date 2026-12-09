@@ -176,6 +176,7 @@ io.on('connection', async socket => {
       live = connection;
       liveUsername = username;
       connection.on(WebcastEvent.CHAT, data => {
+        if (live !== connection) return;
         processChat(data.user?.uniqueId || data.user?.nickname || 'Penonton', data.comment || '', 'tiktok', data.msgId || data.msg_id || data.eventId || null)
           .catch(error => console.error('Could not process TikTok chat:', error.message));
       });
@@ -240,7 +241,18 @@ async function start() {
 }
 
 async function shutdown() {
-  httpServer.close();
+  // Stop accepting new TikTok events before draining the durable write queue.
+  const activeConnection = live;
+  live = null;
+  liveUsername = '';
+  liveReconnectController?.stop();
+  liveReconnectController = null;
+  if (activeConnection) {
+    try { await activeConnection.disconnect(); } catch {}
+  }
+
+  // Socket.IO closes connected clients and the underlying HTTP server.
+  await new Promise(resolve => io.close(resolve));
   await persistenceQueue;
   if (unsubscribeStore) await unsubscribeStore();
   if (store) await store.close();
