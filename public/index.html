@@ -21,6 +21,8 @@ $('authorize').onclick=()=>{adminToken=$('adminToken').value.trim();socket.auth=
 socket.on('admin-auth-status',s=>{setAdminControls(Boolean(s.authorized));$('adminStatus').textContent=s.message;$('adminStatus').className='status '+(s.authorized?'ok':'warn')});
 socket.on('admin-error',e=>{setAdminControls(false);$('adminStatus').textContent=e.message;$('adminStatus').className='status warn'});
 socket.on('connect',()=>{if(!adminToken)setAdminControls(false)});
+socket.on('disconnect',()=>{setAdminControls(false);$('adminStatus').textContent='Koneksi terputus; kontrol dikunci sampai tersambung dan diotorisasi ulang.'});
+socket.on('connect_error',()=>{setAdminControls(false);$('adminStatus').textContent='Koneksi gagal; kontrol tetap terkunci.';$('adminStatus').className='status warn'});
 $('connect').onclick=()=>socket.emit('connect-tiktok',$('liveUser').value);$('disconnect').onclick=()=>socket.emit('disconnect-tiktok');
 socket.on('connector-status',s=>{$('connStatus').textContent=s.message;$('connStatus').className='status '+(s.connected?'ok':'muted')});
 socket.on('game-state',s=>{state=s;render()});
