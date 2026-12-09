@@ -113,20 +113,26 @@ test('transact rolls back when its mutator fails', async () => {
   assert.ok(pool.calls.some(call => call.sql === 'ROLLBACK'));
 });
 
-test('subscribe listens for committed changes and releases its dedicated client', async () => {
+test('subscribe uses a dedicated direct client for LISTEN and releases it', async () => {
   const pool = fakePool();
-  const store = new PostgresStore({ pool });
+  const listenerCalls = [];
+  const listenerClient = new EventEmitter();
+  listenerClient.connect = async () => listenerCalls.push('CONNECT');
+  listenerClient.query = async sql => listenerCalls.push(sql);
+  listenerClient.end = async () => listenerCalls.push('END');
+  const store = new PostgresStore({
+    pool,
+    listenerClientFactory: () => listenerClient
+  });
   const state = { version: 1, scores: { Alice: 10 } };
   await store.seedIfEmpty(state);
   let received = null;
   const unsubscribe = await store.subscribe(async next => { received = next; });
-  const listener = pool.calls.length;
-  const client = await pool.connect();
-  client.release();
-  // Verify LISTEN was registered on the dedicated connection via query history.
-  assert.ok(pool.calls.some(call => call.sql === 'LISTEN game_state_changed'));
+  assert.ok(listenerCalls.includes('CONNECT'));
+  assert.ok(listenerCalls.includes('LISTEN game_state_changed'));
+  assert.equal(pool.calls.some(call => call.sql === 'LISTEN game_state_changed'), false);
   await unsubscribe();
-  assert.ok(pool.calls.some(call => call.sql === 'UNLISTEN game_state_changed'));
+  assert.ok(listenerCalls.includes('UNLISTEN game_state_changed'));
+  assert.ok(listenerCalls.includes('END'));
   assert.equal(received, null);
-  assert.ok(listener > 0);
 });
