@@ -96,7 +96,7 @@ io.on('connection', socket => {
   });
 
   // Demo input only tests the adapter/game engine; it is not a TikTok comment.
-  socket.on('demo-comment', payload => {
+  socket.on('demo-comment', async payload => {
     if (!isAdmin(socket)) return denyAdmin(socket);
     const player = normalizePlayer(payload?.username || 'Pemain Demo');
     const comment = String(payload?.comment || '').slice(0, 160);
