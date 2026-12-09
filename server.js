@@ -50,6 +50,7 @@ function processChat(username, comment, source = 'tiktok', eventId = null) {
 io.on('connection', socket => {
   // Always send a fresh snapshot; recovery is best-effort and may not cover long outages.
   socket.emit('game-state', game.snapshot());
+  socket.emit('admin-auth-status', { authorized: isAdmin(socket), message: isAdmin(socket) ? 'Kontrol pengelola aktif.' : (ADMIN_TOKEN ? 'Masukkan token pengelola yang valid.' : 'ADMIN_TOKEN belum disetel di hosting.') });
   socket.emit('connector-status', { connected: Boolean(live), username: liveUsername, message: live ? `Terhubung ke @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.' });
 
   socket.on('select-game', gameName => {
