@@ -1,34 +1,55 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseGameCommand, normalizePlayer } from '../src/comment-adapter.js';
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'node:fs';
+import { parseGameCommand, normalizePlayer, createEventDeduplicator } from '../src/comment-adapter.js';
 import { GameEngine } from '../src/game-engine.js';
+
+function temporaryStateFile() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wordwheel-test-'));
+  return { dir, file: path.join(dir, 'state.json'), cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
+}
 
 test('adapter reads explicit TTS and wheel commands', () => {
   assert.deepEqual(parseGameCommand('!tts kucing'), { game: 'tts', answer: 'KUCING' });
   assert.deepEqual(parseGameCommand('!wheel bola'), { game: 'wheel', answer: 'BOLA' });
+  assert.deepEqual(parseGameCommand('!tts makan'), null);
   assert.equal(parseGameCommand('hello kucing'), null);
 });
 test('player names are normalized safely', () => assert.equal(normalizePlayer('@viewer'), 'viewer'));
 test('game engine awards once for a correct answer', () => {
-  const game = new GameEngine();
-  assert.equal(game.submit('viewer', 'tts', 'KUCING').ok, true);
-  assert.equal(game.submit('viewer', 'tts', 'KUCING').ok, false);
-  assert.equal(game.snapshot().leaderboard[0].points, 10);
+  const tmp = temporaryStateFile();
+  try {
+    const game = new GameEngine({ stateFile: tmp.file });
+    assert.equal(game.submit('viewer', 'tts', 'KUCING').ok, true);
+    assert.equal(game.submit('viewer', 'tts', 'KUCING').ok, false);
+    assert.equal(game.snapshot().leaderboard[0].points, 10);
+  } finally { tmp.cleanup(); }
+});
+test('game state and leaderboard survive engine restart', () => {
+  const tmp = temporaryStateFile();
+  try {
+    const first = new GameEngine({ stateFile: tmp.file });
+    assert.equal(first.submit('viewer', 'wheel', 'BOLA').ok, true);
+    const restarted = new GameEngine({ stateFile: tmp.file });
+    assert.equal(restarted.snapshot().leaderboard[0].points, 10);
+    assert.equal(restarted.submit('another', 'wheel', 'BOLA').ok, false);
+  } finally { tmp.cleanup(); }
 });
 test('wheel accepts only configured words', () => {
-  const game = new GameEngine();
-  assert.equal(game.submit('viewer', 'wheel', 'BOLA').ok, true);
-  assert.equal(game.submit('viewer', 'wheel', 'KATA').ok, false);
+  const tmp = temporaryStateFile();
+  try {
+    const game = new GameEngine({ stateFile: tmp.file });
+    assert.equal(game.submit('viewer', 'wheel', 'BOLA').ok, true);
+    assert.equal(game.submit('viewer', 'wheel', 'KATA').ok, false);
+  } finally { tmp.cleanup(); }
 });
-
-import { createEventDeduplicator } from '../src/comment-adapter.js';
-
-test('provider event IDs are processed only once', () => {
+test('provider event IDs are processed only once and cache is bounded', () => {
   const isNew = createEventDeduplicator({ limit: 2 });
   assert.equal(isNew('event-1'), true);
   assert.equal(isNew('event-1'), false);
   assert.equal(isNew('event-2'), true);
   assert.equal(isNew('event-3'), true);
-  // Oldest ID is evicted when the bounded cache reaches its limit.
   assert.equal(isNew('event-1'), true);
 });
