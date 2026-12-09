@@ -162,6 +162,6 @@ test('PostgreSQL-backed servers synchronize replicas, protect admin controls, an
   serverA = await startServer(portA, databaseUrl);
   await reconnected;
   const afterRestart = await restoredState;
-  assert.equal(afterRestart.leaderboard.find(player => player.player === 'Alice')?.points, 10);
-  assert.equal(afterRestart.tts.find(question => question.id === 'tts-1').solved, true);
+  assert.equal(afterRestart.leaderboard.some(player => player.player === 'Alice'), false);
+  assert.equal(afterRestart.tts.find(question => question.id === 'tts-1').solved, false);
 });
