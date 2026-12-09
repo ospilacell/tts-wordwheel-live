@@ -32,9 +32,11 @@ export class GameEngine {
       this.activity = Array.isArray(saved.activity) ? saved.activity.slice(0, 30) : [];
       this.activeGame = ['tts', 'wheel'].includes(saved.activeGame) ? saved.activeGame : 'tts';
     } catch (error) {
-      if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) {
-        console.error('Could not load game state:', error.message);
-      }
+      if (error.code === 'ENOENT') return;
+      // Never silently start with empty state when an existing save is unreadable.
+      // Fail closed so operators can restore/inspect the original file without overwriting it.
+      console.error('Could not load game state; refusing to start with empty progress:', error.message);
+      throw new Error('GAME_STATE_LOAD_FAILED: existing game state is unreadable.', { cause: error });
     }
   }
 
