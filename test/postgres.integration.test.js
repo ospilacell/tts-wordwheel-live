@@ -11,8 +11,9 @@ test('real PostgreSQL serializes concurrent score updates and survives store res
   const first = new PostgresStore({ connectionString });
   const second = new PostgresStore({ connectionString });
   let restarted;
+  let firstClosed = false;
   t.after(async () => {
-    await first.close();
+    if (!firstClosed) await first.close();
     await second.close();
     if (restarted) await restarted.close();
   });
@@ -50,6 +51,7 @@ test('real PostgreSQL serializes concurrent score updates and survives store res
   assert.equal(saved.concurrentWrites, 24);
 
   await first.close();
+  firstClosed = true;
   restarted = new PostgresStore({ connectionString });
   assert.equal((await restarted.load()).scores.Alice, 24);
   assert.equal((await restarted.load()).concurrentWrites, 24);
