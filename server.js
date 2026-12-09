@@ -100,7 +100,7 @@ io.on('connection', socket => {
     if (!isAdmin(socket)) return denyAdmin(socket);
     const player = normalizePlayer(payload?.username || 'Pemain Demo');
     const comment = String(payload?.comment || '').slice(0, 160);
-    processChat(player, comment, 'demo');
+    await processChat(player, comment, 'demo');
   });
 
   socket.on('connect-tiktok', async raw => {
