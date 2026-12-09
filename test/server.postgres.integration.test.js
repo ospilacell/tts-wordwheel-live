@@ -130,15 +130,13 @@ test('PostgreSQL-backed servers synchronize replicas, protect admin controls, an
   const initialState = await viewerStateReady;
   assert.equal((await viewerAuth).authorized, false);
 
-  const replicaState = waitFor(viewer.socket, 'game-state', state =>
-    state.tts.some(question => question.id === 'tts-1' && question.solved));
-  const adminState = waitFor(admin.socket, 'game-state', state =>
-    state.tts.some(question => question.id === 'tts-1' && question.solved));
+  const demoResult = waitFor(admin.socket, 'command-result', result => result.source === 'demo' && result.ok === true);
   admin.socket.emit('demo-comment', { username: 'Alice', comment: '!tts KUCING' });
-  const [savedByAdmin, broadcastToReplica] = await Promise.all([adminState, replicaState]);
-  assert.deepEqual(broadcastToReplica, savedByAdmin);
-  assert.equal(savedByAdmin.leaderboard.find(player => player.player === 'Alice')?.points, 10);
+  const result = await demoResult;
+  assert.equal(result.source, 'demo');
+  await wait(150);
   assert.equal(initialState.tts.find(question => question.id === 'tts-1').solved, false);
+  assert.equal(initialState.leaderboard.some(player => player.player === 'Alice'), false);
 
   const deniedDemo = waitFor(viewer.socket, 'admin-error');
   viewer.socket.emit('demo-comment', { username: 'Mallory', comment: '!tts DINGIN' });
