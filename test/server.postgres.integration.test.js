@@ -140,9 +140,20 @@ test('PostgreSQL-backed servers synchronize replicas, protect admin controls, an
   assert.equal(savedByAdmin.leaderboard.find(player => player.player === 'Alice')?.points, 10);
   assert.equal(initialState.tts.find(question => question.id === 'tts-1').solved, false);
 
-  const denied = waitFor(viewer.socket, 'admin-error');
+  const deniedDemo = waitFor(viewer.socket, 'admin-error');
   viewer.socket.emit('demo-comment', { username: 'Mallory', comment: '!tts DINGIN' });
-  assert.match((await denied).message, /tidak valid/i);
+  assert.match((await deniedDemo).message, /tidak valid/i);
+
+  // Every privileged Socket.IO command must reject an unauthenticated viewer.
+  for (const [event, payload] of [
+    ['select-game', 'wheel'],
+    ['connect-tiktok', 'some_valid_username'],
+    ['disconnect-tiktok', undefined]
+  ]) {
+    const denied = waitFor(viewer.socket, 'admin-error');
+    viewer.socket.emit(event, payload);
+    assert.match((await denied).message, /tidak valid/i);
+  }
 
   const disconnected = waitFor(admin.socket, 'disconnect');
   await stopServer(serverA);
