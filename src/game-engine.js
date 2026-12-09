@@ -56,6 +56,33 @@ export class GameEngine {
     fs.renameSync(temporary, this.stateFile);
   }
 
+  exportState() {
+    return {
+      version: 1,
+      ttsSolved: [...this.ttsSolved],
+      wheelSolved: [...this.wheelSolved],
+      scores: Object.fromEntries(this.scores),
+      activity: this.activity.slice(0, 30),
+      activeGame: this.activeGame
+    };
+  }
+
+  restoreState(saved) {
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+      throw new Error('GAME_STATE_INVALID: stored game state is not an object.');
+    }
+    const scores = Object.entries(saved.scores || {});
+    if (!scores.every(([name, points]) => typeof name === 'string' && Number.isFinite(points) && points >= 0)) {
+      throw new Error('GAME_STATE_INVALID: stored leaderboard contains invalid values.');
+    }
+    this.ttsSolved = new Set((saved.ttsSolved || []).filter(id => TTS.some(q => q.id === id)));
+    this.wheelSolved = new Set((saved.wheelSolved || []).filter(word => WHEEL.answers.includes(word)));
+    this.scores = new Map(scores);
+    this.activity = Array.isArray(saved.activity) ? saved.activity.slice(0, 30) : [];
+    this.activeGame = ['tts', 'wheel'].includes(saved.activeGame) ? saved.activeGame : 'tts';
+    this.persist();
+  }
+
   snapshot() {
     return {
       activeGame: this.activeGame,
