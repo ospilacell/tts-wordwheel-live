@@ -30,12 +30,19 @@ const MAX_THROTTLE_KEYS = 5000;
 const isNewTikTokEvent = createEventDeduplicator();
 
 app.use(express.static('public'));
-app.get('/health', (_req, res) => res.json({
-  ok: true,
-  app: 'tts-wordwheel-live',
-  liveConnected: Boolean(live),
-  persistence: store ? 'postgres' : 'local-json'
-}));
+app.get('/health', async (_req, res) => {
+  try {
+    if (store) await store.ping();
+    res.json({
+      ok: true,
+      app: 'tts-wordwheel-live',
+      liveConnected: Boolean(live),
+      persistence: store ? 'postgres' : 'local-json'
+    });
+  } catch {
+    res.status(503).json({ ok: false, app: 'tts-wordwheel-live', persistence: 'postgres', message: 'Database unavailable.' });
+  }
+});
 
 function broadcastState() { io.emit('game-state', game.snapshot()); }
 function isAdmin(socket) {
