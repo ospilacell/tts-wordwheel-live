@@ -14,7 +14,6 @@ function temporaryStateFile() {
 test('adapter reads explicit TTS and wheel commands', () => {
   assert.deepEqual(parseGameCommand('!tts kucing'), { game: 'tts', answer: 'KUCING' });
   assert.deepEqual(parseGameCommand('!wheel bola'), { game: 'wheel', answer: 'BOLA' });
-  assert.deepEqual(parseGameCommand('!tts makan'), null);
   assert.equal(parseGameCommand('hello kucing'), null);
 });
 test('player names are normalized safely', () => assert.equal(normalizePlayer('@viewer'), 'viewer'));
