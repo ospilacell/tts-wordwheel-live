@@ -102,7 +102,7 @@ async function processChat(username, comment, source = 'tiktok', eventId = null)
       return;
     }
     io.emit('command-result', { player, comment: String(comment).slice(0, 160), source, ...result, at: now });
-    if (result.ok && !store) broadcastState();
+    if (result.ok) broadcastState();
   });
 }
 
@@ -135,7 +135,7 @@ io.on('connection', async socket => {
         } else if (!game.setActiveGame(gameName)) {
           return;
         }
-        if (!store) broadcastState();
+        broadcastState();
       } catch (error) {
         game.restoreState(before);
         console.error('Could not persist active game:', error.message);

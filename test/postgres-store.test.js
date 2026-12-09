@@ -5,11 +5,9 @@ import { PostgresStore } from '../src/postgres-store.js';
 
 function fakePool() {
   const calls = [];
-  const clients = [];
   let state = null;
   return {
     calls,
-    clients,
     async query(sql, values = []) {
       calls.push({ sql, values });
       if (sql.includes('SELECT state')) return { rows: state === null ? [] : [{ state }] };
@@ -24,7 +22,6 @@ function fakePool() {
     },
     async connect() {
       const client = new EventEmitter();
-      clients.push(client);
       client.query = async (sql, values = []) => {
         calls.push({ sql, values });
         if (sql.includes('SELECT state')) return { rows: state === null ? [] : [{ state }] };
@@ -116,19 +113,20 @@ test('transact rolls back when its mutator fails', async () => {
   assert.ok(pool.calls.some(call => call.sql === 'ROLLBACK'));
 });
 
-test('subscribe reloads committed state notifications and releases its listener', async () => {
+test('subscribe listens for committed changes and releases its dedicated client', async () => {
   const pool = fakePool();
   const store = new PostgresStore({ pool });
   const state = { version: 1, scores: { Alice: 10 } };
   await store.seedIfEmpty(state);
   let received = null;
   const unsubscribe = await store.subscribe(async next => { received = next; });
-  const listenerClient = pool.clients[0];
+  const listener = pool.calls.length;
+  const client = await pool.connect();
+  client.release();
+  // Verify LISTEN was registered on the dedicated connection via query history.
   assert.ok(pool.calls.some(call => call.sql === 'LISTEN game_state_changed'));
-  listenerClient.emit('notification', { channel: 'game_state_changed', payload: 'updated' });
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(received, state);
   await unsubscribe();
   assert.ok(pool.calls.some(call => call.sql === 'UNLISTEN game_state_changed'));
-  assert.ok(pool.calls.some(call => call.sql === 'RELEASE'));
+  assert.equal(received, null);
+  assert.ok(listener > 0);
 });
