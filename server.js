@@ -2,7 +2,7 @@ import express from 'express';
 import http from 'node:http';
 import { Server } from 'socket.io';
 import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
-import { parseGameCommand, normalizePlayer } from './src/comment-adapter.js';
+import { parseGameCommand, normalizePlayer, createEventDeduplicator } from './src/comment-adapter.js';
 import { GameEngine } from './src/game-engine.js';
 
 const app = express();
@@ -14,12 +14,14 @@ let live = null;
 let liveUsername = '';
 let connecting = false;
 let lastCommandAt = new Map();
+const isNewTikTokEvent = createEventDeduplicator();
 
 app.use(express.static('public'));
 app.get('/health', (_req, res) => res.json({ ok: true, app: 'tts-wordwheel-live', liveConnected: Boolean(live) }));
 
 function broadcastState() { io.emit('game-state', game.snapshot()); }
-function processChat(username, comment, source = 'tiktok') {
+function processChat(username, comment, source = 'tiktok', eventId = null) {
+  if (source === 'tiktok' && !isNewTikTokEvent(eventId)) return;
   const command = parseGameCommand(comment);
   if (!command) return;
   const player = normalizePlayer(username);
@@ -64,7 +66,7 @@ io.on('connection', socket => {
       live = connection;
       liveUsername = username;
       connection.on(WebcastEvent.CHAT, data => {
-        processChat(data.user?.uniqueId || data.user?.nickname || 'Penonton', data.comment || '', 'tiktok');
+        processChat(data.user?.uniqueId || data.user?.nickname || 'Penonton', data.comment || '', 'tiktok', data.msgId || data.msg_id || data.eventId || null);
       });
       connection.on(WebcastEvent.ERROR, err => {
         io.emit('connector-status', { connected: false, message: `Gangguan koneksi LIVE: ${String(err?.message || err).slice(0, 120)}` });
