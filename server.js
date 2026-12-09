@@ -15,6 +15,7 @@ const io = new Server(httpServer, {
   }
 });
 const game = new GameEngine();
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const PORT = process.env.PORT || 3000;
 let live = null;
 let liveUsername = '';
@@ -26,6 +27,12 @@ app.use(express.static('public'));
 app.get('/health', (_req, res) => res.json({ ok: true, app: 'tts-wordwheel-live', liveConnected: Boolean(live) }));
 
 function broadcastState() { io.emit('game-state', game.snapshot()); }
+function isAdmin(socket) {
+  return Boolean(ADMIN_TOKEN) && socket.handshake.auth?.adminToken === ADMIN_TOKEN;
+}
+function denyAdmin(socket) {
+  socket.emit('admin-error', { message: ADMIN_TOKEN ? 'Token pengelola tidak valid.' : 'ADMIN_TOKEN belum disetel di environment hosting.' });
+}
 function processChat(username, comment, source = 'tiktok', eventId = null) {
   if (source === 'tiktok' && !isNewTikTokEvent(eventId)) return;
   const command = parseGameCommand(comment);
@@ -46,17 +53,20 @@ io.on('connection', socket => {
   socket.emit('connector-status', { connected: Boolean(live), username: liveUsername, message: live ? `Terhubung ke @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.' });
 
   socket.on('select-game', gameName => {
+    if (!isAdmin(socket)) return denyAdmin(socket);
     if (game.setActiveGame(gameName)) broadcastState();
   });
 
   // Demo input only tests the adapter/game engine; it is not a TikTok comment.
   socket.on('demo-comment', payload => {
+    if (!isAdmin(socket)) return denyAdmin(socket);
     const player = normalizePlayer(payload?.username || 'Pemain Demo');
     const comment = String(payload?.comment || '').slice(0, 160);
     processChat(player, comment, 'demo');
   });
 
   socket.on('connect-tiktok', async raw => {
+    if (!isAdmin(socket)) return denyAdmin(socket);
     const username = String(raw || '').trim().replace(/^@/, '');
     if (!/^[a-zA-Z0-9._]{2,24}$/.test(username)) {
       socket.emit('connector-status', { connected: false, message: 'Username TikTok tidak valid.' });
@@ -88,6 +98,7 @@ io.on('connection', socket => {
   });
 
   socket.on('disconnect-tiktok', async () => {
+    if (!isAdmin(socket)) return denyAdmin(socket);
     if (live) { try { await live.disconnect(); } catch {} }
     live = null; liveUsername = '';
     io.emit('connector-status', { connected: false, message: 'Koneksi LIVE diputus.' });
