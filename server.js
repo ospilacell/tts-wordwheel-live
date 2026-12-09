@@ -16,8 +16,8 @@ const io = new Server(httpServer, {
     skipMiddlewares: false
   }
 });
-const game = new GameEngine();
 const store = process.env.DATABASE_URL ? new PostgresStore() : null;
+const game = new GameEngine({ loadFromFile: !store, persistToFile: !store });
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const PORT = process.env.PORT || 3000;
 let live = null;
@@ -188,8 +188,15 @@ async function start() {
   if (store) {
     await store.initialize();
     const saved = await store.load();
-    if (saved) game.restoreState(saved);
-    else await store.save(game.exportState());
+    if (saved) {
+      game.restoreState(saved);
+    } else {
+      // One-time migration: seed an empty database from the existing JSON save.
+      const legacyGame = new GameEngine();
+      const legacyState = legacyGame.exportState();
+      await store.save(legacyState);
+      game.restoreState(legacyState);
+    }
     console.log('PostgreSQL game-state persistence enabled.');
   } else {
     console.warn('DATABASE_URL is not set; using local JSON persistence only.');
