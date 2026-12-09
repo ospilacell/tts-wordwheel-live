@@ -17,7 +17,7 @@ Jangan pernah menaruh token di source code, repository, URL, atau membagikannya 
 
 ## Persistensi data
 
-**Direkomendasikan untuk hosting:** hubungkan database PostgreSQL dan set environment variable `DATABASE_URL` menggunakan connection string dari panel hosting. Saat variabel ini tersedia, PostgreSQL menjadi sumber data utama; server memuat snapshot dari tabel `game_state` saat startup dan menyimpan perubahan skor serta permainan sebelum menyiarkan state baru. Tabel dibuat otomatis saat aplikasi mulai.
+**Direkomendasikan untuk hosting:** hubungkan database PostgreSQL melalui panel hosting. Aplikasi menggunakan `DATABASE_URL` untuk transaksi dan query biasa, serta `DATABASE_URL_UNPOOLED` untuk koneksi khusus `LISTEN/NOTIFY`. Koneksi langsung/unpooled diperlukan karena listener PostgreSQL memakai status sesi dan tidak kompatibel dengan transaction pooler. Enzonic menyediakan kedua variabel saat database ditautkan. Saat variabel ini tersedia, PostgreSQL menjadi sumber data utama; server memuat snapshot dari tabel `game_state` saat startup dan menyimpan perubahan skor serta permainan sebelum menyiarkan state baru. Tabel dibuat otomatis saat aplikasi mulai.
 
 Jika tabel database masih kosong, server mencoba memigrasikan state lama dari `GAME_STATE_FILE` satu kali ke database. Jangan menghapus file state lama sampai migrasi dan pemeriksaan data berhasil.
 
@@ -35,7 +35,7 @@ Aplikasi ini adalah server Express yang membuka port HTTP dan koneksi Socket.IO.
 - Port: gunakan nilai `PORT` yang disediakan Enzonic.
 - Health check: buka `/health`.
 - Environment variable pengelola: `ADMIN_TOKEN`.
-- Environment variable database: `DATABASE_URL` (disediakan saat PostgreSQL Enzonic ditautkan).
+- Environment variable database: `DATABASE_URL` dan `DATABASE_URL_UNPOOLED` (keduanya disediakan saat PostgreSQL Enzonic ditautkan; variabel kedua dipakai untuk listener langsung `LISTEN/NOTIFY`).
 - Fallback opsional: `GAME_STATE_FILE` untuk mode JSON lokal atau migrasi awal.
 
 Setelah database ditautkan, pastikan `DATABASE_URL` tersedia di environment aplikasi dan lakukan uji startup, penyimpanan skor, restart, serta pemuatan kembali skor. Endpoint `/health` melaporkan mode persistensi yang sedang digunakan, tetapi tidak menggantikan uji baca/tulis database.
