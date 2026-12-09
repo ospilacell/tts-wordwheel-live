@@ -59,3 +59,29 @@ test('admin token validation rejects missing and incorrect tokens', () => {
   assert.equal(isAdminTokenValid('secret-token', 'wrong-token'), false);
   assert.equal(isAdminTokenValid('secret-token', 'secret-token'), true);
 });
+
+test('failed persistence does not award points or mark an answer solved', () => {
+  const tmp = temporaryStateFile();
+  try {
+    const blocker = path.join(tmp.dir, 'not-a-directory');
+    fs.writeFileSync(blocker, 'x');
+    const game = new GameEngine({ stateFile: path.join(blocker, 'state.json') });
+    const result = game.submit('viewer', 'tts', 'KUCING');
+    assert.equal(result.ok, false);
+    assert.match(result.reason, /tidak dapat disimpan/i);
+    assert.equal(game.snapshot().leaderboard.length, 0);
+    assert.equal(game.snapshot().tts.find(q => q.answer === 'KUCING').solved, false);
+  } finally { tmp.cleanup(); }
+});
+
+test('failed active-game persistence restores the previous selection', () => {
+  const tmp = temporaryStateFile();
+  try {
+    const blocker = path.join(tmp.dir, 'not-a-directory');
+    fs.writeFileSync(blocker, 'x');
+    const game = new GameEngine({ stateFile: path.join(blocker, 'state.json') });
+    assert.equal(game.snapshot().activeGame, 'tts');
+    assert.equal(game.setActiveGame('wheel'), false);
+    assert.equal(game.snapshot().activeGame, 'tts');
+  } finally { tmp.cleanup(); }
+});
