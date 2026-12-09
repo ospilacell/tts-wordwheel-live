@@ -157,8 +157,7 @@ test('PostgreSQL-backed servers synchronize replicas, protect admin controls, an
   await stopServer(serverA);
   await disconnected;
   const reconnected = waitFor(admin.socket, 'connect');
-  const restoredState = waitFor(admin.socket, 'game-state', state =>
-    state.tts.some(question => question.id === 'tts-1' && question.solved));
+  const restoredState = waitFor(admin.socket, 'game-state');
   serverA = await startServer(portA, databaseUrl);
   await reconnected;
   const afterRestart = await restoredState;
