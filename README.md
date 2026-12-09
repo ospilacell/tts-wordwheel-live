@@ -19,21 +19,23 @@ Jangan pernah menaruh token di source code, repository, URL, atau membagikannya 
 
 GameEngine menyimpan state ke `GAME_STATE_FILE` (default `./data/game-state.json`). Untuk mempertahankan skor setelah restart/redeploy, arahkan `GAME_STATE_FILE` ke direktori pada persistent storage yang dapat ditulis. Filesystem sementara atau direktori deployment yang diganti saat rilis tidak menjamin data bertahan. Uji restart dan redeploy pada hosting sebelum penggunaan nyata.
 
-## Menjalankan di Enzonic
+## Deployment: Enzonic Node.js Hosting
 
-Aplikasi ini adalah server Express yang membuka port HTTP dan koneksi Socket.IO. Jalankan sebagai **Node.js server jangka panjang**, bukan sebagai situs statis atau function/serverless handler.
+Aplikasi ini adalah server Express yang membuka port HTTP dan koneksi Socket.IO. Jalankan sebagai server Node.js jangka panjang, bukan sebagai situs statis.
 
 - Runtime: Node.js 22 atau lebih baru.
-- Build/install command: `npm install`.
+- Install command: `npm install`.
 - Start command: `npm start`.
 - Port: gunakan nilai `PORT` yang disediakan Enzonic.
-- Health check: `/health`.
+- Health check: buka `/health`.
 - Environment variable wajib: `ADMIN_TOKEN`.
 - Environment variable persistensi: `GAME_STATE_FILE`, diarahkan ke path yang benar-benar writable dan persisten di server Enzonic.
 
-Jangan menebak path persistent storage. Periksa path yang disediakan panel/file manager Enzonic, lalu masukkan path lengkap untuk `GAME_STATE_FILE`. Jika memakai Enzonic Deploy, pastikan project berjalan dalam server mode untuk mendukung Socket.IO. Jangan menganggap file lokal otomatis bertahan antar-deployment; verifikasi dengan uji restart dan redeploy atau gunakan database persisten.
+Jika GitHub Sync tidak digunakan, unggah arsip branch `v3-hardening` melalui File Manager atau SFTP Enzonic. Pastikan `package.json` dan `server.js` berada langsung di root aplikasi, bukan di dalam folder proyek bersarang. Jalankan `npm install`, atur environment variable di panel, lalu jalankan `npm start`.
 
-Untuk LIVE yang harus selalu tersedia, periksa kebijakan tidur/Always On dari paket Enzonic yang digunakan. Jangan menaruh nilai `ADMIN_TOKEN` di GitHub Actions log, commit, atau file yang dipublikasikan.
+Jangan menebak path persistent storage. Periksa path yang disediakan panel/file manager Enzonic, lalu masukkan path lengkap untuk `GAME_STATE_FILE`. Jangan memasukkan nilai `ADMIN_TOKEN` ke ZIP, GitHub, atau log. Setelah konfigurasi, lakukan uji restart dan redeploy sambil memastikan skor tetap ada. Jika direktori aplikasi tidak persisten, konfigurasi tersebut belum layak untuk menyimpan skor produksi.
+
+Periksa kebijakan uptime paket hosting yang digunakan. Paket gratis dapat memerlukan check-in berkala; untuk LIVE yang harus selalu aktif, pastikan layanan tidak berhenti ketika check-in terlewat.
 
 ## Koneksi dan pengujian
 
