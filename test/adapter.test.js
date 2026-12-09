@@ -103,3 +103,18 @@ test('unreadable existing state fails closed instead of silently resetting progr
     assert.equal(fs.readFileSync(tmp.file, 'utf8'), corrupt);
   } finally { tmp.cleanup(); }
 });
+
+test('game state can be exported and restored without losing scores or solved answers', () => {
+  const tmp = temporaryStateFile();
+  try {
+    const first = new GameEngine({ stateFile: tmp.file });
+    assert.equal(first.submit('Alice', 'tts', 'KUCING').ok, true);
+    first.setActiveGame('wheel');
+    const saved = first.exportState();
+    const restarted = new GameEngine({ stateFile: path.join(tmp.dir, 'restored.json') });
+    restarted.restoreState(saved);
+    assert.equal(restarted.snapshot().leaderboard[0].points, 10);
+    assert.equal(restarted.snapshot().tts.find(q => q.id === 'tts-1').solved, true);
+    assert.equal(restarted.snapshot().activeGame, 'wheel');
+  } finally { tmp.cleanup(); }
+});
