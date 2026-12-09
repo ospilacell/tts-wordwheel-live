@@ -20,3 +20,15 @@ test('wheel accepts only configured words', () => {
   assert.equal(game.submit('viewer', 'wheel', 'BOLA').ok, true);
   assert.equal(game.submit('viewer', 'wheel', 'KATA').ok, false);
 });
+
+import { createEventDeduplicator } from '../src/comment-adapter.js';
+
+test('provider event IDs are processed only once', () => {
+  const isNew = createEventDeduplicator({ limit: 2 });
+  assert.equal(isNew('event-1'), true);
+  assert.equal(isNew('event-1'), false);
+  assert.equal(isNew('event-2'), true);
+  assert.equal(isNew('event-3'), true);
+  // Oldest ID is evicted when the bounded cache reaches its limit.
+  assert.equal(isNew('event-1'), true);
+});
