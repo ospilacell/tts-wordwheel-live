@@ -66,28 +66,46 @@ export class GameEngine {
 
   setActiveGame(game) {
     if (!['tts', 'wheel'].includes(game)) return false;
+    const previous = this.activeGame;
     this.activeGame = game;
-    this.persist();
-    return true;
+    try {
+      this.persist();
+      return true;
+    } catch (error) {
+      this.activeGame = previous;
+      console.error('Could not persist active game:', error.message);
+      return false;
+    }
   }
 
   submit(player, game, answer) {
     if (!['tts', 'wheel'].includes(game)) return { ok: false, reason: 'Game tidak dikenal.' };
     const normalized = String(answer).normalize('NFKC').toLocaleUpperCase('id-ID');
-    if (game === 'tts') {
-      const question = TTS.find(q => q.answer === normalized);
-      if (!question) return { ok: false, reason: 'Jawaban belum cocok.' };
-      if (this.ttsSolved.has(question.id)) return { ok: false, reason: 'Soal ini sudah terjawab.' };
-      this.ttsSolved.add(question.id);
-    } else {
-      if (!WHEEL.answers.includes(normalized)) return { ok: false, reason: 'Kata belum cocok.' };
-      if (this.wheelSolved.has(normalized)) return { ok: false, reason: 'Kata ini sudah ditemukan.' };
-      this.wheelSolved.add(normalized);
+    const solvedSet = game === 'tts' ? this.ttsSolved : this.wheelSolved;
+    const validAnswer = game === 'tts'
+      ? TTS.some(question => question.answer === normalized)
+      : WHEEL.answers.includes(normalized);
+    if (!validAnswer) return { ok: false, reason: game === 'tts' ? 'Jawaban belum cocok.' : 'Kata belum cocok.' };
+    const solvedId = game === 'tts'
+      ? TTS.find(question => question.answer === normalized).id
+      : normalized;
+    if (solvedSet.has(solvedId)) return { ok: false, reason: game === 'tts' ? 'Soal ini sudah terjawab.' : 'Kata ini sudah ditemukan.' };
+
+    const previousPoints = this.scores.get(player) || 0;
+    const previousActivity = this.activity;
+    solvedSet.add(solvedId);
+    this.scores.set(player, previousPoints + 10);
+    this.activity = [{ player, game, answer: normalized, points: 10, at: Date.now() }, ...previousActivity].slice(0, 30);
+    try {
+      this.persist();
+    } catch (error) {
+      solvedSet.delete(solvedId);
+      if (previousPoints === 0) this.scores.delete(player);
+      else this.scores.set(player, previousPoints);
+      this.activity = previousActivity;
+      console.error('Could not persist game result:', error.message);
+      return { ok: false, reason: 'Skor tidak dapat disimpan. Coba lagi nanti.' };
     }
-    this.scores.set(player, (this.scores.get(player) || 0) + 10);
-    this.activity.unshift({ player, game, answer: normalized, points: 10, at: Date.now() });
-    this.activity = this.activity.slice(0, 30);
-    this.persist();
     return { ok: true, reason: 'Benar! +10 poin.', player, game, answer: normalized, points: 10 };
   }
 }
