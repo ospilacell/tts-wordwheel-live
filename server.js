@@ -7,7 +7,13 @@ import { GameEngine } from './src/game-engine.js';
 
 const app = express();
 const httpServer = http.createServer(app);
-const io = new Server(httpServer, { cors: { origin: false } });
+const io = new Server(httpServer, {
+  cors: { origin: false },
+  connectionStateRecovery: {
+    maxDisconnectionDuration: 2 * 60 * 1000,
+    skipMiddlewares: false
+  }
+});
 const game = new GameEngine();
 const PORT = process.env.PORT || 3000;
 let live = null;
@@ -35,6 +41,7 @@ function processChat(username, comment, source = 'tiktok', eventId = null) {
 }
 
 io.on('connection', socket => {
+  // Always send a fresh snapshot; recovery is best-effort and may not cover long outages.
   socket.emit('game-state', game.snapshot());
   socket.emit('connector-status', { connected: Boolean(live), username: liveUsername, message: live ? `Terhubung ke @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.' });
 
