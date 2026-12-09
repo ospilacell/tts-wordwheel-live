@@ -29,3 +29,14 @@ export function createEventDeduplicator({ limit = 5000 } = {}) {
     return true;
   };
 }
+
+
+/** Compare admin credentials without leaking token-prefix timing information. */
+export function isAdminTokenValid(expectedToken, suppliedToken) {
+  if (typeof expectedToken !== 'string' || expectedToken.length === 0) return false;
+  if (typeof suppliedToken !== 'string') return false;
+  const expected = Buffer.from(expectedToken, 'utf8');
+  const supplied = Buffer.from(suppliedToken, 'utf8');
+  if (expected.length !== supplied.length) return false;
+  return cryptoTimingSafeEqual(expected, supplied);
+}
