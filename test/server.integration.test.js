@@ -133,8 +133,7 @@ test('two clients synchronize, admin controls are protected, and saved scores su
   await disconnected;
 
   const reconnected = waitFor(admin.socket, 'connect');
-  const restoredState = waitFor(admin.socket, 'game-state', state =>
-    state.tts.some(question => question.id === 'tts-1' && question.solved));
+  const restoredState = waitFor(admin.socket, 'game-state');
   server = await startServer(port, stateFile);
   await reconnected;
   const afterRestart = await restoredState;
