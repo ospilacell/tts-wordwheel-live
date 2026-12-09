@@ -1,7 +1,7 @@
 /** Turns a TikTok chat message into a safe, normalized game command. */
 export function parseGameCommand(message) {
   const text = String(message ?? '').trim();
-  const match = text.match(/^!(tts|wheel)\s+([\p{L}]{2,20})$/iu);
+  const match = text.match(/^!(tts|wheel)\\s+([\\p{L}]{2,20})$/iu);
   if (!match) return null;
   return { game: match[1].toLowerCase(), answer: match[2].normalize('NFKC').toLocaleUpperCase('id-ID') };
 }
@@ -9,4 +9,23 @@ export function parseGameCommand(message) {
 export function normalizePlayer(value) {
   const name = String(value ?? 'Pemain').trim().replace(/^@/, '').slice(0, 32);
   return name || 'Pemain';
+}
+
+/**
+ * Bounded in-memory deduplicator for provider event IDs.
+ * Returns true only for the first occurrence of a non-empty ID.
+ */
+export function createEventDeduplicator({ limit = 5000 } = {}) {
+  const seen = new Map();
+  return function isNewEvent(eventId) {
+    const id = String(eventId ?? '').trim();
+    if (!id) return true; // Fall back to the existing command throttle when provider IDs are absent.
+    if (seen.has(id)) return false;
+    seen.set(id, Date.now());
+    if (seen.size > limit) {
+      const oldest = seen.keys().next().value;
+      seen.delete(oldest);
+    }
+    return true;
+  };
 }
