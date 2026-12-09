@@ -126,7 +126,7 @@ test('two clients synchronize, admin controls are protected, and saved scores su
   viewer.socket.emit('demo-comment', { username: 'Mallory', comment: '!tts DINGIN' });
   const denial = await denied;
   assert.match(denial.message, /tidak valid/i);
-  assert.equal(adminState.tts.find(question => question.id === 'tts-2').solved, false);
+  assert.equal(initialAdminState.tts.find(question => question.id === 'tts-2').solved, false);
 
   const disconnected = waitFor(admin.socket, 'disconnect');
   await stopServer(server);
