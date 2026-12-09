@@ -4,7 +4,7 @@ Dashboard permainan TTS dan Word Wheel dengan sinkronisasi real-time melalui Soc
 
 ## Menjalankan server
 
-- Node.js 20 atau lebih baru
+- Node.js 22 atau lebih baru
 - `npm install`
 - `npm start`
 - Buka port yang disediakan hosting (default lokal 3000)
@@ -17,7 +17,7 @@ Jangan pernah menaruh token di source code, repository, URL, atau membagikannya 
 
 ## Persistensi skor
 
-GameEngine menyimpan state ke `GAME_STATE_FILE` (default `./data/game-state.json`). Untuk mempertahankan skor setelah restart/redeploy, arahkan `GAME_STATE_FILE` ke direktori pada persistent volume/disk yang dapat ditulis. Filesystem sementara tidak menjamin data bertahan.
+GameEngine menyimpan state ke `GAME_STATE_FILE` (default `./data/game-state.json`). Untuk mempertahankan skor setelah restart/redeploy, arahkan `GAME_STATE_FILE` ke direktori pada persistent storage yang dapat ditulis. Filesystem sementara atau direktori deployment yang diganti saat rilis tidak menjamin data bertahan. Uji restart dan redeploy pada hosting sebelum penggunaan nyata.
 
 ## Koneksi dan pengujian
 
@@ -30,4 +30,4 @@ GameEngine menyimpan state ke `GAME_STATE_FILE` (default `./data/game-state.json
 
 - Pertahankan branch `main` sebagai versi produksi sampai branch pengembangan lolos review dan uji hosting.
 - Integrasi TikTok menggunakan library pihak ketiga tidak resmi; kompatibilitas dapat berubah. Jangan memasukkan password, cookie, atau kode login TikTok.
-- Sebelum penggunaan publik, lakukan uji dua perangkat, uji restart dengan persistent disk, dan tinjau keamanan serta pembatasan akses hosting.
+- Sebelum penggunaan publik, lakukan uji dua perangkat, uji restart dengan persistent storage, dan tinjau keamanan serta pembatasan akses hosting.
