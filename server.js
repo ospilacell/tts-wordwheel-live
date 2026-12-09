@@ -2,7 +2,7 @@ import express from 'express';
 import http from 'node:http';
 import { Server } from 'socket.io';
 import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
-import { parseGameCommand, normalizePlayer, createEventDeduplicator } from './src/comment-adapter.js';
+import { parseGameCommand, normalizePlayer, createEventDeduplicator, isAdminTokenValid } from './src/comment-adapter.js';
 import { GameEngine } from './src/game-engine.js';
 
 const app = express();
@@ -28,7 +28,7 @@ app.get('/health', (_req, res) => res.json({ ok: true, app: 'tts-wordwheel-live'
 
 function broadcastState() { io.emit('game-state', game.snapshot()); }
 function isAdmin(socket) {
-  return Boolean(ADMIN_TOKEN) && socket.handshake.auth?.adminToken === ADMIN_TOKEN;
+  return isAdminTokenValid(ADMIN_TOKEN, socket.handshake.auth?.adminToken);
 }
 function denyAdmin(socket) {
   socket.emit('admin-error', { message: ADMIN_TOKEN ? 'Token pengelola tidak valid.' : 'ADMIN_TOKEN belum disetel di environment hosting.' });
