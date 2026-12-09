@@ -12,14 +12,15 @@ const WHEEL = {
 };
 
 export class GameEngine {
-  constructor({ stateFile = process.env.GAME_STATE_FILE || './data/game-state.json' } = {}) {
+  constructor({ stateFile = process.env.GAME_STATE_FILE || './data/game-state.json', loadFromFile = true, persistToFile = true } = {}) {
     this.stateFile = stateFile;
+    this.persistToFile = persistToFile;
     this.ttsSolved = new Set();
     this.wheelSolved = new Set();
     this.scores = new Map();
     this.activity = [];
     this.activeGame = 'tts';
-    this.load();
+    if (loadFromFile) this.load();
   }
 
   load() {
@@ -41,6 +42,7 @@ export class GameEngine {
   }
 
   persist() {
+    if (!this.persistToFile) return;
     const directory = path.dirname(this.stateFile);
     fs.mkdirSync(directory, { recursive: true });
     const temporary = this.stateFile + '.tmp';
