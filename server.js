@@ -21,6 +21,7 @@ let live = null;
 let liveUsername = '';
 let connecting = false;
 let lastCommandAt = new Map();
+const MAX_THROTTLE_KEYS = 5000;
 const isNewTikTokEvent = createEventDeduplicator();
 
 app.use(express.static('public'));
@@ -42,6 +43,10 @@ function processChat(username, comment, source = 'tiktok', eventId = null) {
   const throttleKey = `${player}:${command.game}:${command.answer}`;
   if (now - (lastCommandAt.get(throttleKey) || 0) < 2500) return;
   lastCommandAt.set(throttleKey, now);
+  if (lastCommandAt.size > MAX_THROTTLE_KEYS) {
+    const oldestKey = lastCommandAt.keys().next().value;
+    lastCommandAt.delete(oldestKey);
+  }
   const result = game.submit(player, command.game, command.answer);
   io.emit('command-result', { player, comment: String(comment).slice(0, 160), source, ...result, at: now });
   if (result.ok) broadcastState();
