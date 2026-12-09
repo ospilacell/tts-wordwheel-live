@@ -1,6 +1,6 @@
 import pg from 'pg';
 
-const { Pool } = pg;
+const { Pool, Client } = pg;
 const CHANGE_CHANNEL = 'game_state_changed';
 
 /**
@@ -8,8 +8,19 @@ const CHANGE_CHANNEL = 'game_state_changed';
  * Mutations lock the singleton row, serializing writes across server replicas.
  */
 export class PostgresStore {
-  constructor({ connectionString = process.env.DATABASE_URL, pool = null } = {}) {
+  constructor({
+    connectionString = process.env.DATABASE_URL,
+    listenerConnectionString = process.env.DATABASE_URL_UNPOOLED || connectionString,
+    pool = null,
+    listenerClientFactory = null
+  } = {}) {
     if (!pool && !connectionString) throw new Error('DATABASE_URL is required for PostgreSQL storage.');
+    this.listenerConnectionString = listenerConnectionString;
+    this.listenerClientFactory = listenerClientFactory || (() => new Client({
+      connectionString: this.listenerConnectionString,
+      ssl: this.listenerConnectionString?.includes('sslmode=require') ? { rejectUnauthorized: true } : undefined,
+      connectionTimeoutMillis: 10_000
+    }));
     this.pool = pool || new Pool({
       connectionString,
       ssl: connectionString?.includes('sslmode=require') ? { rejectUnauthorized: true } : undefined,
@@ -94,7 +105,10 @@ export class PostgresStore {
    */
   async subscribe(onChange) {
     if (typeof onChange !== 'function') throw new TypeError('A change callback is required.');
-    const client = await this.pool.connect();
+    // LISTEN is session-scoped and cannot be relied on through transaction poolers.
+    // Use Enzonic's direct/unpooled URL for this dedicated long-lived connection.
+    const client = this.listenerClientFactory();
+    await client.connect();
     const onNotification = async message => {
       if (message.channel !== CHANGE_CHANNEL) return;
       try {
@@ -109,12 +123,12 @@ export class PostgresStore {
       await client.query(`LISTEN ${CHANGE_CHANNEL}`);
     } catch (error) {
       client.off('notification', onNotification);
-      client.release();
+      await client.end();
       throw error;
     }
     return async () => {
       client.off('notification', onNotification);
-      try { await client.query(`UNLISTEN ${CHANGE_CHANNEL}`); } finally { client.release(); }
+      try { await client.query(`UNLISTEN ${CHANGE_CHANNEL}`); } finally { await client.end(); }
     };
   }
 
