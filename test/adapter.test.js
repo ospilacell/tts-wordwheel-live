@@ -118,3 +118,15 @@ test('game state can be exported and restored without losing scores or solved an
     assert.equal(restarted.snapshot().activeGame, 'wheel');
   } finally { tmp.cleanup(); }
 });
+
+test('database-backed engine can recover without reading or writing the local JSON file', () => {
+  const tmp = temporaryStateFile();
+  try {
+    const corrupt = '{ old local state is unreadable';
+    fs.writeFileSync(tmp.file, corrupt);
+    const game = new GameEngine({ stateFile: tmp.file, loadFromFile: false, persistToFile: false });
+    assert.equal(game.submit('viewer', 'tts', 'KUCING').ok, true);
+    assert.equal(game.snapshot().leaderboard[0].points, 10);
+    assert.equal(fs.readFileSync(tmp.file, 'utf8'), corrupt);
+  } finally { tmp.cleanup(); }
+});
