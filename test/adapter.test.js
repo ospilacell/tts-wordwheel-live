@@ -11,6 +11,12 @@ function temporaryStateFile() {
   return { dir, file: path.join(dir, 'state.json'), cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
+function replaceStateDirectoryWithFile(tmp) {
+  fs.unlinkSync(tmp.file);
+  fs.rmdirSync(tmp.dir);
+  fs.writeFileSync(tmp.dir, 'x');
+}
+
 test('adapter reads explicit TTS and wheel commands', () => {
   assert.deepEqual(parseGameCommand('!tts kucing'), { game: 'tts', answer: 'KUCING' });
   assert.deepEqual(parseGameCommand('!wheel bola'), { game: 'wheel', answer: 'BOLA' });
@@ -63,9 +69,8 @@ test('admin token validation rejects missing and incorrect tokens', () => {
 test('failed persistence does not award points or mark an answer solved', () => {
   const tmp = temporaryStateFile();
   try {
-    const blocker = path.join(tmp.dir, 'not-a-directory');
-    fs.writeFileSync(blocker, 'x');
-    const game = new GameEngine({ stateFile: path.join(blocker, 'state.json') });
+    const game = new GameEngine({ stateFile: tmp.file });
+    replaceStateDirectoryWithFile(tmp);
     const result = game.submit('viewer', 'tts', 'KUCING');
     assert.equal(result.ok, false);
     assert.match(result.reason, /tidak dapat disimpan/i);
@@ -77,9 +82,8 @@ test('failed persistence does not award points or mark an answer solved', () => 
 test('failed active-game persistence restores the previous selection', () => {
   const tmp = temporaryStateFile();
   try {
-    const blocker = path.join(tmp.dir, 'not-a-directory');
-    fs.writeFileSync(blocker, 'x');
-    const game = new GameEngine({ stateFile: path.join(blocker, 'state.json') });
+    const game = new GameEngine({ stateFile: tmp.file });
+    replaceStateDirectoryWithFile(tmp);
     assert.equal(game.snapshot().activeGame, 'tts');
     assert.equal(game.setActiveGame('wheel'), false);
     assert.equal(game.snapshot().activeGame, 'tts');
