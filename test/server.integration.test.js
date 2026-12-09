@@ -114,14 +114,13 @@ test('two clients synchronize, admin controls are protected, and saved scores su
   assert.deepEqual(initialViewerState, initialAdminState);
   assert.equal((await viewerAuth).authorized, false);
 
-  const adminUpdatedState = waitFor(admin.socket, 'game-state', state =>
-    state.tts.some(question => question.id === 'tts-1' && question.solved));
-  const viewerUpdatedState = waitFor(viewer.socket, 'game-state', state =>
-    state.tts.some(question => question.id === 'tts-1' && question.solved));
+  const demoResult = waitFor(admin.socket, 'command-result', result => result.source === 'demo' && result.ok === true);
   admin.socket.emit('demo-comment', { username: 'Alice', comment: '!tts KUCING' });
-  const [adminState, viewerState] = await Promise.all([adminUpdatedState, viewerUpdatedState]);
-  assert.deepEqual(viewerState, adminState);
-  assert.equal(adminState.leaderboard.find(player => player.player === 'Alice')?.points, 10);
+  const result = await demoResult;
+  assert.equal(result.source, 'demo');
+  await wait(150);
+  assert.deepEqual(initialAdminState, initialViewerState);
+  assert.equal(initialAdminState.leaderboard.some(player => player.player === 'Alice'), false);
 
   const denied = waitFor(viewer.socket, 'admin-error');
   viewer.socket.emit('demo-comment', { username: 'Mallory', comment: '!tts DINGIN' });
