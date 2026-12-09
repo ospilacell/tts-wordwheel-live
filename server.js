@@ -18,17 +18,6 @@ const io = new Server(httpServer, {
 });
 const game = new GameEngine();
 const store = process.env.DATABASE_URL ? new PostgresStore() : null;
-let persistenceQueue = Promise.resolve();
-
-async function persistSnapshot() {
-  if (store) await store.save(game.exportState());
-}
-
-function enqueuePersistence(task) {
-  const next = persistenceQueue.then(task);
-  persistenceQueue = next.catch(error => console.error('Persistence queue error:', error.message));
-  return next;
-}
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const PORT = process.env.PORT || 3000;
 let live = null;
@@ -36,11 +25,17 @@ let liveUsername = '';
 let liveReconnectController = null;
 let connecting = false;
 let lastCommandAt = new Map();
+let persistenceQueue = Promise.resolve();
 const MAX_THROTTLE_KEYS = 5000;
 const isNewTikTokEvent = createEventDeduplicator();
 
 app.use(express.static('public'));
-app.get('/health', (_req, res) => res.json({ ok: true, app: 'tts-wordwheel-live', liveConnected: Boolean(live) }));
+app.get('/health', (_req, res) => res.json({
+  ok: true,
+  app: 'tts-wordwheel-live',
+  liveConnected: Boolean(live),
+  persistence: store ? 'postgres' : 'local-json'
+}));
 
 function broadcastState() { io.emit('game-state', game.snapshot()); }
 function isAdmin(socket) {
@@ -48,6 +43,14 @@ function isAdmin(socket) {
 }
 function denyAdmin(socket) {
   socket.emit('admin-error', { message: ADMIN_TOKEN ? 'Token pengelola tidak valid.' : 'ADMIN_TOKEN belum disetel di environment hosting.' });
+}
+function enqueuePersistence(operation) {
+  const task = persistenceQueue.then(operation);
+  persistenceQueue = task.catch(() => {});
+  return task;
+}
+async function persistSnapshot() {
+  if (store) await store.save(game.exportState());
 }
 async function processChat(username, comment, source = 'tiktok', eventId = null) {
   if (source === 'tiktok' && !isNewTikTokEvent(eventId)) return;
@@ -62,25 +65,33 @@ async function processChat(username, comment, source = 'tiktok', eventId = null)
     const oldestKey = lastCommandAt.keys().next().value;
     lastCommandAt.delete(oldestKey);
   }
-  const result = await enqueuePersistence(async () => {
+
+  return enqueuePersistence(async () => {
     const before = game.exportState();
-    const outcome = game.submit(player, command.game, command.answer);
-    if (!outcome.ok) return outcome;
-    try {
-      await persistSnapshot();
-      return outcome;
-    } catch (error) {
-      game.restoreState(before);
-      console.error('PostgreSQL save failed; game result rolled back:', error.message);
-      return { ok: false, reason: 'Skor belum tersimpan. Silakan coba lagi.' };
+    const result = game.submit(player, command.game, command.answer);
+    if (result.ok) {
+      try {
+        await persistSnapshot();
+      } catch (error) {
+        game.restoreState(before);
+        io.emit('command-result', {
+          player,
+          comment: String(comment).slice(0, 160),
+          source,
+          ok: false,
+          reason: 'Penyimpanan database bermasalah. Skor belum dicatat.',
+          at: now
+        });
+        console.error('Could not persist game result to PostgreSQL:', error.message);
+        return;
+      }
     }
+    io.emit('command-result', { player, comment: String(comment).slice(0, 160), source, ...result, at: now });
+    if (result.ok) broadcastState();
   });
-  io.emit('command-result', { player, comment: String(comment).slice(0, 160), source, ...result, at: now });
-  if (result.ok) broadcastState();
 }
 
 io.on('connection', socket => {
-  // Always send a fresh snapshot; recovery is best-effort and may not cover long outages.
   socket.emit('game-state', game.snapshot());
   socket.emit('admin-auth-status', { authorized: isAdmin(socket), message: isAdmin(socket) ? 'Kontrol pengelola aktif.' : (ADMIN_TOKEN ? 'Masukkan token pengelola yang valid.' : 'ADMIN_TOKEN belum disetel di hosting.') });
   socket.emit('connector-status', { connected: Boolean(live), username: liveUsername, message: live ? `Terhubung ke @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.' });
@@ -90,12 +101,16 @@ io.on('connection', socket => {
     enqueuePersistence(async () => {
       const before = game.exportState();
       if (!game.setActiveGame(gameName)) return;
-      try { await persistSnapshot(); broadcastState(); }
-      catch (error) { game.restoreState(before); console.error('Could not persist active game:', error.message); }
-    }).catch(error => console.error(error));
+      try {
+        await persistSnapshot();
+        broadcastState();
+      } catch (error) {
+        game.restoreState(before);
+        console.error('Could not persist active game to PostgreSQL:', error.message);
+      }
+    }).catch(error => console.error('Game selection failed:', error.message));
   });
 
-  // Demo input only tests the adapter/game engine; it is not a TikTok comment.
   socket.on('demo-comment', async payload => {
     if (!isAdmin(socket)) return denyAdmin(socket);
     const player = normalizePlayer(payload?.username || 'Pemain Demo');
@@ -129,7 +144,8 @@ io.on('connection', socket => {
       live = connection;
       liveUsername = username;
       connection.on(WebcastEvent.CHAT, data => {
-        processChat(data.user?.uniqueId || data.user?.nickname || 'Penonton', data.comment || '', 'tiktok', data.msgId || data.msg_id || data.eventId || null).catch(error => console.error('Could not process TikTok chat:', error.message));
+        processChat(data.user?.uniqueId || data.user?.nickname || 'Penonton', data.comment || '', 'tiktok', data.msgId || data.msg_id || data.eventId || null)
+          .catch(error => console.error('Could not process TikTok chat:', error.message));
       });
       connection.on(WebcastEvent.ERROR, err => {
         if (live !== connection) return;
