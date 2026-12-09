@@ -4,6 +4,7 @@ import { Server } from 'socket.io';
 import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
 import { parseGameCommand, normalizePlayer, createEventDeduplicator, isAdminTokenValid } from './src/comment-adapter.js';
 import { GameEngine } from './src/game-engine.js';
+import { attachTikTokReconnect } from './src/tiktok-reconnect.js';
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -19,6 +20,7 @@ const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const PORT = process.env.PORT || 3000;
 let live = null;
 let liveUsername = '';
+let liveReconnectController = null;
 let connecting = false;
 let lastCommandAt = new Map();
 const MAX_THROTTLE_KEYS = 5000;
@@ -83,30 +85,55 @@ io.on('connection', socket => {
       return;
     }
     connecting = true;
+    let connection = null;
     try {
-      if (live) { try { await live.disconnect(); } catch {} live = null; }
-      const connection = new TikTokLiveConnection(username);
+      if (live) {
+        const previous = live;
+        live = null;
+        liveUsername = '';
+        liveReconnectController?.stop();
+        liveReconnectController = null;
+        try { await previous.disconnect(); } catch {}
+      }
+      connection = new TikTokLiveConnection(username);
       live = connection;
       liveUsername = username;
       connection.on(WebcastEvent.CHAT, data => {
         processChat(data.user?.uniqueId || data.user?.nickname || 'Penonton', data.comment || '', 'tiktok', data.msgId || data.msg_id || data.eventId || null);
       });
       connection.on(WebcastEvent.ERROR, err => {
+        if (live !== connection) return;
         io.emit('connector-status', { connected: false, message: `Gangguan koneksi LIVE: ${String(err?.message || err).slice(0, 120)}` });
       });
       await connection.connect();
+      if (live !== connection) return;
+      liveReconnectController = attachTikTokReconnect(connection, {
+        isCurrent: () => live === connection,
+        onStatus: status => {
+          if (live !== connection) return;
+          io.emit('connector-status', { ...status, username });
+        }
+      });
       io.emit('connector-status', { connected: true, username, message: `Terhubung ke LIVE @${username}` });
     } catch (err) {
-      live = null;
-      liveUsername = '';
+      if (connection && live === connection) {
+        liveReconnectController?.stop();
+        liveReconnectController = null;
+        live = null;
+        liveUsername = '';
+      }
       io.emit('connector-status', { connected: false, message: `Gagal terhubung: ${String(err?.message || err).slice(0, 160)}` });
     } finally { connecting = false; }
   });
 
   socket.on('disconnect-tiktok', async () => {
     if (!isAdmin(socket)) return denyAdmin(socket);
-    if (live) { try { await live.disconnect(); } catch {} }
-    live = null; liveUsername = '';
+    const connection = live;
+    live = null;
+    liveUsername = '';
+    liveReconnectController?.stop();
+    liveReconnectController = null;
+    if (connection) { try { await connection.disconnect(); } catch {} }
     io.emit('connector-status', { connected: false, message: 'Koneksi LIVE diputus.' });
   });
 });
