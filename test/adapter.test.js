@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-import { parseGameCommand, normalizePlayer, createEventDeduplicator } from '../src/comment-adapter.js';
+import { parseGameCommand, normalizePlayer, createEventDeduplicator, isAdminTokenValid } from '../src/comment-adapter.js';
 import { GameEngine } from '../src/game-engine.js';
 
 function temporaryStateFile() {
@@ -51,4 +51,11 @@ test('provider event IDs are processed only once and cache is bounded', () => {
   assert.equal(isNew('event-2'), true);
   assert.equal(isNew('event-3'), true);
   assert.equal(isNew('event-1'), true);
+});
+
+test('admin token validation rejects missing and incorrect tokens', () => {
+  assert.equal(isAdminTokenValid('', 'anything'), false);
+  assert.equal(isAdminTokenValid('secret-token', undefined), false);
+  assert.equal(isAdminTokenValid('secret-token', 'wrong-token'), false);
+  assert.equal(isAdminTokenValid('secret-token', 'secret-token'), true);
 });
