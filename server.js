@@ -26,6 +26,7 @@ let liveReconnectController = null;
 let connecting = false;
 let lastCommandAt = new Map();
 let persistenceQueue = Promise.resolve();
+let unsubscribeStore = null;
 const MAX_THROTTLE_KEYS = 5000;
 const isNewTikTokEvent = createEventDeduplicator();
 
@@ -56,8 +57,8 @@ function enqueuePersistence(operation) {
   persistenceQueue = task.catch(() => {});
   return task;
 }
-async function persistSnapshot() {
-  if (store) await store.save(game.exportState());
+function isSuccessfulResult(result) {
+  return Boolean(result && result.ok);
 }
 async function processChat(username, comment, source = 'tiktok', eventId = null) {
   if (source === 'tiktok' && !isNewTikTokEvent(eventId)) return;
@@ -75,30 +76,47 @@ async function processChat(username, comment, source = 'tiktok', eventId = null)
 
   return enqueuePersistence(async () => {
     const before = game.exportState();
-    const result = game.submit(player, command.game, command.answer);
-    if (result.ok) {
-      try {
-        await persistSnapshot();
-      } catch (error) {
-        game.restoreState(before);
-        io.emit('command-result', {
-          player,
-          comment: String(comment).slice(0, 160),
-          source,
-          ok: false,
-          reason: 'Penyimpanan database bermasalah. Skor belum dicatat.',
-          at: now
+    let result;
+    try {
+      if (store) {
+        const outcome = await store.transact(async latestState => {
+          game.restoreState(latestState);
+          const mutation = game.submit(player, command.game, command.answer);
+          return { state: isSuccessfulResult(mutation) ? game.exportState() : latestState, result: mutation };
         });
-        console.error('Could not persist game result to PostgreSQL:', error.message);
-        return;
+        result = outcome.result;
+      } else {
+        result = game.submit(player, command.game, command.answer);
       }
+    } catch (error) {
+      game.restoreState(before);
+      io.emit('command-result', {
+        player,
+        comment: String(comment).slice(0, 160),
+        source,
+        ok: false,
+        reason: 'Penyimpanan database bermasalah. Skor belum dicatat.',
+        at: now
+      });
+      console.error('Could not persist game result:', error.message);
+      return;
     }
     io.emit('command-result', { player, comment: String(comment).slice(0, 160), source, ...result, at: now });
     if (result.ok) broadcastState();
   });
 }
 
-io.on('connection', socket => {
+io.on('connection', async socket => {
+  if (store) {
+    try {
+      const latestState = await store.load();
+      if (latestState) game.restoreState(latestState);
+    } catch (error) {
+      console.error('Could not load latest state for connected client:', error.message);
+      socket.disconnect(true);
+      return;
+    }
+  }
   socket.emit('game-state', game.snapshot());
   socket.emit('admin-auth-status', { authorized: isAdmin(socket), message: isAdmin(socket) ? 'Kontrol pengelola aktif.' : (ADMIN_TOKEN ? 'Masukkan token pengelola yang valid.' : 'ADMIN_TOKEN belum disetel di hosting.') });
   socket.emit('connector-status', { connected: Boolean(live), username: liveUsername, message: live ? `Terhubung ke @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.' });
@@ -107,13 +125,20 @@ io.on('connection', socket => {
     if (!isAdmin(socket)) return denyAdmin(socket);
     enqueuePersistence(async () => {
       const before = game.exportState();
-      if (!game.setActiveGame(gameName)) return;
       try {
-        await persistSnapshot();
+        if (store) {
+          await store.transact(async latestState => {
+            game.restoreState(latestState);
+            const changed = game.setActiveGame(gameName);
+            return { state: changed ? game.exportState() : latestState, result: changed };
+          });
+        } else if (!game.setActiveGame(gameName)) {
+          return;
+        }
         broadcastState();
       } catch (error) {
         game.restoreState(before);
-        console.error('Could not persist active game to PostgreSQL:', error.message);
+        console.error('Could not persist active game:', error.message);
       }
     }).catch(error => console.error('Game selection failed:', error.message));
   });
@@ -194,16 +219,19 @@ io.on('connection', socket => {
 async function start() {
   if (store) {
     await store.initialize();
-    const saved = await store.load();
-    if (saved) {
-      game.restoreState(saved);
-    } else {
-      // One-time migration: seed an empty database from the existing JSON save.
-      const legacyGame = new GameEngine();
-      const legacyState = legacyGame.exportState();
-      await store.save(legacyState);
-      game.restoreState(legacyState);
+    if (!await store.load()) {
+      const legacyGame = new GameEngine({
+        stateFile: process.env.GAME_STATE_FILE || './data/game-state.json'
+      });
+      await store.seedIfEmpty(legacyGame.exportState());
     }
+    const saved = await store.load();
+    if (!saved) throw new Error('GAME_STATE_MISSING: PostgreSQL singleton state was not initialized.');
+    game.restoreState(saved);
+    unsubscribeStore = await store.subscribe(latestState => {
+      game.restoreState(latestState);
+      broadcastState();
+    });
     console.log('PostgreSQL game-state persistence enabled.');
   } else {
     console.warn('DATABASE_URL is not set; using local JSON persistence only.');
@@ -214,6 +242,7 @@ async function start() {
 async function shutdown() {
   httpServer.close();
   await persistenceQueue;
+  if (unsubscribeStore) await unsubscribeStore();
   if (store) await store.close();
 }
 process.once('SIGTERM', () => shutdown().finally(() => process.exit(0)));

@@ -1,11 +1,11 @@
 import pg from 'pg';
 
 const { Pool } = pg;
+const CHANGE_CHANNEL = 'game_state_changed';
 
 /**
  * PostgreSQL-backed singleton state store.
- * The single-row upsert serializes writes across app instances and commits
- * each full engine snapshot atomically.
+ * Mutations lock the singleton row, serializing writes across server replicas.
  */
 export class PostgresStore {
   constructor({ connectionString = process.env.DATABASE_URL, pool = null } = {}) {
@@ -41,6 +41,15 @@ export class PostgresStore {
     return rows[0]?.state ?? null;
   }
 
+  async seedIfEmpty(state) {
+    await this.pool.query(
+      `INSERT INTO game_state (singleton_id, state, updated_at)
+       VALUES (1, $1::jsonb, NOW())
+       ON CONFLICT (singleton_id) DO NOTHING`,
+      [JSON.stringify(state)]
+    );
+  }
+
   async save(state) {
     await this.pool.query(
       `INSERT INTO game_state (singleton_id, state, updated_at)
@@ -49,6 +58,64 @@ export class PostgresStore {
        DO UPDATE SET state = EXCLUDED.state, updated_at = NOW()`,
       [JSON.stringify(state)]
     );
+  }
+
+  async transact(mutator) {
+    if (typeof mutator !== 'function') throw new TypeError('A transaction mutator is required.');
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query(
+        'SELECT state FROM game_state WHERE singleton_id = 1 FOR UPDATE'
+      );
+      if (!rows[0]) throw new Error('GAME_STATE_MISSING: initialize the singleton state before mutations.');
+      const outcome = await mutator(rows[0].state);
+      if (!outcome || !Object.prototype.hasOwnProperty.call(outcome, 'state')) {
+        throw new Error('GAME_STATE_TRANSACTION_INVALID: mutator must return a state snapshot.');
+      }
+      await client.query(
+        'UPDATE game_state SET state = $1::jsonb, updated_at = NOW() WHERE singleton_id = 1',
+        [JSON.stringify(outcome.state)]
+      );
+      await client.query('SELECT pg_notify($1, $2)', [CHANGE_CHANNEL, 'updated']);
+      await client.query('COMMIT');
+      return outcome;
+    } catch (error) {
+      try { await client.query('ROLLBACK'); } catch {}
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Subscribe to committed changes from other replicas. Notifications carry
+   * no state payload; subscribers reload the committed row to avoid stale data.
+   */
+  async subscribe(onChange) {
+    if (typeof onChange !== 'function') throw new TypeError('A change callback is required.');
+    const client = await this.pool.connect();
+    const onNotification = async message => {
+      if (message.channel !== CHANGE_CHANNEL) return;
+      try {
+        const state = await this.load();
+        if (state) await onChange(state);
+      } catch (error) {
+        console.error('Could not refresh state after PostgreSQL notification:', error.message);
+      }
+    };
+    client.on('notification', onNotification);
+    try {
+      await client.query(`LISTEN ${CHANGE_CHANNEL}`);
+    } catch (error) {
+      client.off('notification', onNotification);
+      client.release();
+      throw error;
+    }
+    return async () => {
+      client.off('notification', onNotification);
+      try { await client.query(`UNLISTEN ${CHANGE_CHANNEL}`); } finally { client.release(); }
+    };
   }
 
   async close() {

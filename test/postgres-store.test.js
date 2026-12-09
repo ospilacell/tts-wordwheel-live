@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { PostgresStore } from '../src/postgres-store.js';
 
 function fakePool() {
@@ -10,8 +11,25 @@ function fakePool() {
     async query(sql, values = []) {
       calls.push({ sql, values });
       if (sql.includes('SELECT state')) return { rows: state === null ? [] : [{ state }] };
-      if (sql.includes('INSERT INTO game_state')) { state = JSON.parse(values[0]); return { rows: [] }; }
+      if (sql.includes('INSERT INTO game_state')) {
+        if (sql.includes('DO NOTHING')) {
+          if (state === null) state = JSON.parse(values[0]);
+        } else state = JSON.parse(values[0]);
+        return { rows: [] };
+      }
+      if (sql.includes('UPDATE game_state')) state = JSON.parse(values[0]);
       return { rows: [] };
+    },
+    async connect() {
+      const client = new EventEmitter();
+      client.query = async (sql, values = []) => {
+        calls.push({ sql, values });
+        if (sql.includes('SELECT state')) return { rows: state === null ? [] : [{ state }] };
+        if (sql.includes('UPDATE game_state')) state = JSON.parse(values[0]);
+        return { rows: [] };
+      };
+      client.release = () => calls.push({ sql: 'RELEASE', values: [] });
+      return client;
     },
     async end() { calls.push({ sql: 'END', values: [] }); }
   };
@@ -52,4 +70,63 @@ test('PostgresStore readiness check executes a lightweight database query', asyn
   assert.equal(await store.ping(), true);
   assert.equal(pool.calls[0].sql, 'SELECT 1');
   await store.close();
+});
+
+test('seedIfEmpty does not overwrite a snapshot already written by another replica', async () => {
+  const pool = fakePool();
+  const store = new PostgresStore({ pool });
+  const original = { version: 1, scores: { Alice: 10 }, ttsSolved: ['tts-1'] };
+  await store.seedIfEmpty(original);
+  await store.seedIfEmpty({ version: 1, scores: {}, ttsSolved: [] });
+  assert.deepEqual(await store.load(), original);
+});
+
+test('transact locks the singleton row and commits the returned state', async () => {
+  const pool = fakePool();
+  const store = new PostgresStore({ pool });
+  const initial = { version: 1, scores: { Alice: 10 } };
+  await store.seedIfEmpty(initial);
+  const outcome = await store.transact(async current => ({
+    state: { ...current, scores: { ...current.scores, Bob: 20 } },
+    result: 'saved'
+  }));
+  assert.equal(outcome.result, 'saved');
+  assert.deepEqual(await store.load(), { version: 1, scores: { Alice: 10, Bob: 20 } });
+  const transactionSql = pool.calls.map(call => call.sql);
+  assert.ok(transactionSql.includes('BEGIN'));
+  assert.ok(transactionSql.includes('SELECT state FROM game_state WHERE singleton_id = 1 FOR UPDATE'));
+  assert.ok(transactionSql.includes('SELECT pg_notify($1, $2)'));
+  assert.ok(transactionSql.includes('COMMIT'));
+  assert.ok(transactionSql.includes('RELEASE'));
+});
+
+test('transact rolls back when its mutator fails', async () => {
+  const pool = fakePool();
+  const store = new PostgresStore({ pool });
+  const initial = { version: 1, scores: { Alice: 10 } };
+  await store.seedIfEmpty(initial);
+  await assert.rejects(
+    store.transact(async () => { throw new Error('simulated database mutation failure'); }),
+    /simulated database mutation failure/
+  );
+  assert.deepEqual(await store.load(), initial);
+  assert.ok(pool.calls.some(call => call.sql === 'ROLLBACK'));
+});
+
+test('subscribe listens for committed changes and releases its dedicated client', async () => {
+  const pool = fakePool();
+  const store = new PostgresStore({ pool });
+  const state = { version: 1, scores: { Alice: 10 } };
+  await store.seedIfEmpty(state);
+  let received = null;
+  const unsubscribe = await store.subscribe(async next => { received = next; });
+  const listener = pool.calls.length;
+  const client = await pool.connect();
+  client.release();
+  // Verify LISTEN was registered on the dedicated connection via query history.
+  assert.ok(pool.calls.some(call => call.sql === 'LISTEN game_state_changed'));
+  await unsubscribe();
+  assert.ok(pool.calls.some(call => call.sql === 'UNLISTEN game_state_changed'));
+  assert.equal(received, null);
+  assert.ok(listener > 0);
 });
