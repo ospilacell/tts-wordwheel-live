@@ -172,7 +172,7 @@ io.on('connection', async socket => {
         liveReconnectController = null;
         try { await previous.disconnect(); } catch {}
       }
-      connection = new TikTokLiveConnection(username);
+      connection = new TikTokLiveConnection(username, { processInitialData: false });
       live = connection;
       liveUsername = username;
       connection.on(WebcastEvent.CHAT, data => {
