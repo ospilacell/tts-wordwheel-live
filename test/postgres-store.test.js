@@ -45,3 +45,11 @@ test('PostgresStore returns null for an empty database', async () => {
 test('PostgresStore requires DATABASE_URL when no pool is injected', () => {
   assert.throws(() => new PostgresStore({ connectionString: '' }), /DATABASE_URL is required/);
 });
+
+test('PostgresStore readiness check executes a lightweight database query', async () => {
+  const pool = fakePool();
+  const store = new PostgresStore({ pool });
+  assert.equal(await store.ping(), true);
+  assert.equal(pool.calls[0].sql, 'SELECT 1');
+  await store.close();
+});
