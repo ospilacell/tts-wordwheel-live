@@ -18,6 +18,8 @@ const io = new Server(httpServer, {
 });
 const store = process.env.DATABASE_URL ? new PostgresStore() : null;
 const game = new GameEngine({ loadFromFile: !store, persistToFile: !store });
+// Demo commands use an isolated, in-memory engine and never mutate LIVE state.
+const demoGame = new GameEngine({ loadFromFile: false, persistToFile: false });
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const PORT = process.env.PORT || 3000;
 let live = null;
@@ -147,7 +149,13 @@ io.on('connection', async socket => {
     if (!isAdmin(socket)) return denyAdmin(socket);
     const player = normalizePlayer(payload?.username || 'Pemain Demo');
     const comment = String(payload?.comment || '').slice(0, 160);
-    await processChat(player, comment, 'demo');
+    const command = parseGameCommand(comment);
+    if (!command) {
+      socket.emit('command-result', { player, comment, source: 'demo', ok: false, reason: 'Format komentar demo tidak dikenali.', at: Date.now() });
+      return;
+    }
+    const result = demoGame.submit(player, command.game, command.answer);
+    socket.emit('command-result', { player, comment, source: 'demo', ...result, at: Date.now() });
   });
 
   socket.on('connect-tiktok', async raw => {
