@@ -29,6 +29,11 @@ export class PostgresStore {
     `);
   }
 
+  async ping() {
+    await this.pool.query('SELECT 1');
+    return true;
+  }
+
   async load() {
     const { rows } = await this.pool.query(
       'SELECT state FROM game_state WHERE singleton_id = 1'
