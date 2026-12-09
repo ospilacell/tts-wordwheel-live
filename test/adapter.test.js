@@ -70,6 +70,8 @@ test('failed persistence does not award points or mark an answer solved', () => 
   const tmp = temporaryStateFile();
   try {
     const game = new GameEngine({ stateFile: tmp.file });
+    assert.equal(game.setActiveGame('wheel'), true);
+    assert.equal(game.setActiveGame('tts'), true);
     replaceStateDirectoryWithFile(tmp);
     const result = game.submit('viewer', 'tts', 'KUCING');
     assert.equal(result.ok, false);
@@ -83,6 +85,8 @@ test('failed active-game persistence restores the previous selection', () => {
   const tmp = temporaryStateFile();
   try {
     const game = new GameEngine({ stateFile: tmp.file });
+    assert.equal(game.setActiveGame('wheel'), true);
+    assert.equal(game.setActiveGame('tts'), true);
     replaceStateDirectoryWithFile(tmp);
     assert.equal(game.snapshot().activeGame, 'tts');
     assert.equal(game.setActiveGame('wheel'), false);
