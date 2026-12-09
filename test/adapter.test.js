@@ -85,3 +85,13 @@ test('failed active-game persistence restores the previous selection', () => {
     assert.equal(game.snapshot().activeGame, 'tts');
   } finally { tmp.cleanup(); }
 });
+
+test('unreadable existing state fails closed instead of silently resetting progress', () => {
+  const tmp = temporaryStateFile();
+  try {
+    const corrupt = '{ invalid json';
+    fs.writeFileSync(tmp.file, corrupt);
+    assert.throws(() => new GameEngine({ stateFile: tmp.file }), /GAME_STATE_LOAD_FAILED/);
+    assert.equal(fs.readFileSync(tmp.file, 'utf8'), corrupt);
+  } finally { tmp.cleanup(); }
+});
