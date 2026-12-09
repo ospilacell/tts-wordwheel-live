@@ -1,3 +1,5 @@
+import { timingSafeEqual as cryptoTimingSafeEqual } from 'node:crypto';
+
 /** Turns a TikTok chat message into a safe, normalized game command. */
 export function parseGameCommand(message) {
   const text = String(message ?? '').trim();
