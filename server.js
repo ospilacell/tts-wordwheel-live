@@ -4,6 +4,7 @@ import { Server } from 'socket.io';
 import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
 import { parseGameCommand, normalizePlayer, createEventDeduplicator, isAdminTokenValid } from './src/comment-adapter.js';
 import { GameEngine } from './src/game-engine.js';
+import { PostgresStore } from './src/postgres-store.js';
 import { attachTikTokReconnect } from './src/tiktok-reconnect.js';
 
 const app = express();
@@ -16,6 +17,18 @@ const io = new Server(httpServer, {
   }
 });
 const game = new GameEngine();
+const store = process.env.DATABASE_URL ? new PostgresStore() : null;
+let persistenceQueue = Promise.resolve();
+
+async function persistSnapshot() {
+  if (store) await store.save(game.exportState());
+}
+
+function enqueuePersistence(task) {
+  const next = persistenceQueue.then(task);
+  persistenceQueue = next.catch(error => console.error('Persistence queue error:', error.message));
+  return next;
+}
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const PORT = process.env.PORT || 3000;
 let live = null;
@@ -36,7 +49,7 @@ function isAdmin(socket) {
 function denyAdmin(socket) {
   socket.emit('admin-error', { message: ADMIN_TOKEN ? 'Token pengelola tidak valid.' : 'ADMIN_TOKEN belum disetel di environment hosting.' });
 }
-function processChat(username, comment, source = 'tiktok', eventId = null) {
+async function processChat(username, comment, source = 'tiktok', eventId = null) {
   if (source === 'tiktok' && !isNewTikTokEvent(eventId)) return;
   const command = parseGameCommand(comment);
   if (!command) return;
@@ -49,7 +62,19 @@ function processChat(username, comment, source = 'tiktok', eventId = null) {
     const oldestKey = lastCommandAt.keys().next().value;
     lastCommandAt.delete(oldestKey);
   }
-  const result = game.submit(player, command.game, command.answer);
+  const result = await enqueuePersistence(async () => {
+    const before = game.exportState();
+    const outcome = game.submit(player, command.game, command.answer);
+    if (!outcome.ok) return outcome;
+    try {
+      await persistSnapshot();
+      return outcome;
+    } catch (error) {
+      game.restoreState(before);
+      console.error('PostgreSQL save failed; game result rolled back:', error.message);
+      return { ok: false, reason: 'Skor belum tersimpan. Silakan coba lagi.' };
+    }
+  });
   io.emit('command-result', { player, comment: String(comment).slice(0, 160), source, ...result, at: now });
   if (result.ok) broadcastState();
 }
@@ -62,7 +87,12 @@ io.on('connection', socket => {
 
   socket.on('select-game', gameName => {
     if (!isAdmin(socket)) return denyAdmin(socket);
-    if (game.setActiveGame(gameName)) broadcastState();
+    enqueuePersistence(async () => {
+      const before = game.exportState();
+      if (!game.setActiveGame(gameName)) return;
+      try { await persistSnapshot(); broadcastState(); }
+      catch (error) { game.restoreState(before); console.error('Could not persist active game:', error.message); }
+    }).catch(error => console.error(error));
   });
 
   // Demo input only tests the adapter/game engine; it is not a TikTok comment.
@@ -99,7 +129,7 @@ io.on('connection', socket => {
       live = connection;
       liveUsername = username;
       connection.on(WebcastEvent.CHAT, data => {
-        processChat(data.user?.uniqueId || data.user?.nickname || 'Penonton', data.comment || '', 'tiktok', data.msgId || data.msg_id || data.eventId || null);
+        processChat(data.user?.uniqueId || data.user?.nickname || 'Penonton', data.comment || '', 'tiktok', data.msgId || data.msg_id || data.eventId || null).catch(error => console.error('Could not process TikTok chat:', error.message));
       });
       connection.on(WebcastEvent.ERROR, err => {
         if (live !== connection) return;
@@ -138,4 +168,27 @@ io.on('connection', socket => {
   });
 });
 
-httpServer.listen(PORT, () => console.log(`TTS & Word Wheel LIVE listening on ${PORT}`));
+async function start() {
+  if (store) {
+    await store.initialize();
+    const saved = await store.load();
+    if (saved) game.restoreState(saved);
+    else await store.save(game.exportState());
+    console.log('PostgreSQL game-state persistence enabled.');
+  } else {
+    console.warn('DATABASE_URL is not set; using local JSON persistence only.');
+  }
+  httpServer.listen(PORT, () => console.log(`TTS & Word Wheel LIVE listening on ${PORT}`));
+}
+
+async function shutdown() {
+  httpServer.close();
+  await persistenceQueue;
+  if (store) await store.close();
+}
+process.once('SIGTERM', () => shutdown().finally(() => process.exit(0)));
+process.once('SIGINT', () => shutdown().finally(() => process.exit(0)));
+start().catch(error => {
+  console.error('Startup failed; refusing to serve without durable state:', error);
+  process.exit(1);
+});
