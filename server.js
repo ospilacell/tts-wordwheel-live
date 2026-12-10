@@ -229,10 +229,10 @@ async function start() {
   if (store) {
     await store.initialize();
     if (!await store.load()) {
-      const legacyGame = new GameEngine({
-        stateFile: process.env.GAME_STATE_FILE || './data/game-state.json'
-      });
-      await store.seedIfEmpty(legacyGame.exportState());
+      // PostgreSQL is the authoritative LIVE store. Never import legacy local JSON
+      // here: older files may contain demo/test scores that would contaminate LIVE.
+      const freshLiveGame = new GameEngine({ loadFromFile: false, persistToFile: false });
+      await store.seedIfEmpty(freshLiveGame.exportState());
     }
     const saved = await store.load();
     if (!saved) throw new Error('GAME_STATE_MISSING: PostgreSQL singleton state was not initialized.');
