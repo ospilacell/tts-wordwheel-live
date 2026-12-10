@@ -29,6 +29,7 @@ let connecting = false;
 let lastCommandAt = new Map();
 let persistenceQueue = Promise.resolve();
 let unsubscribeStore = null;
+let tikTokChatEventCount = 0;
 const MAX_THROTTLE_KEYS = 5000;
 const isNewTikTokEvent = createEventDeduplicator();
 
@@ -66,6 +67,7 @@ async function processChat(username, comment, source = 'tiktok', eventId = null)
   if (source === 'tiktok' && !isNewTikTokEvent(eventId)) return;
   const command = parseGameCommand(comment);
   if (!command) return;
+  if (source === 'tiktok') console.info('[TikTok] Game command recognized.', { game: command.game });
   const player = normalizePlayer(username);
   const now = Date.now();
   const throttleKey = `${player}:${command.game}:${command.answer}`;
@@ -199,6 +201,10 @@ io.on('connection', async socket => {
       liveUsername = username;
       connection.on(WebcastEvent.CHAT, data => {
         if (live !== connection) return;
+        tikTokChatEventCount += 1;
+        if (tikTokChatEventCount === 1 || tikTokChatEventCount % 25 === 0) {
+          console.info('[TikTok] CHAT diagnostic heartbeat.', { receivedEvents: tikTokChatEventCount });
+        }
         processChat(data.user?.uniqueId || data.user?.nickname || 'Penonton', data.comment || '', 'tiktok', data.msgId || data.msg_id || data.eventId || null)
           .catch(error => console.error('Could not process TikTok chat:', error.message));
       });
