@@ -101,9 +101,11 @@ test('two clients synchronize, admin controls are protected, and saved scores su
 
   admin = connectClient(url, 'integration-test-secret');
   const adminInitialState = waitFor(admin.socket, 'game-state');
+  const initialDemoState = waitFor(admin.socket, 'demo-state');
   const adminAuth = waitFor(admin.socket, 'admin-auth-status');
   await admin.connected;
   const initialAdminState = await adminInitialState;
+  assert.equal((await initialDemoState).activity.length, 0);
   assert.equal((await adminAuth).authorized, true);
 
   viewer = connectClient(url, '');
@@ -115,8 +117,12 @@ test('two clients synchronize, admin controls are protected, and saved scores su
   assert.equal((await viewerAuth).authorized, false);
 
   const demoResult = waitFor(admin.socket, 'command-result', result => result.source === 'demo' && result.ok === true);
+  const demoSnapshot = waitFor(admin.socket, 'demo-state', snapshot => snapshot.activity.some(item => item.player === 'Alice'));
   admin.socket.emit('demo-comment', { username: 'Alice', comment: '!tts KUCING' });
   const result = await demoResult;
+  const demoAfterAnswer = await demoSnapshot;
+  assert.equal(demoAfterAnswer.activity[0].player, 'Alice');
+  assert.equal(demoAfterAnswer.leaderboard[0].points, 10);
   assert.equal(result.source, 'demo');
   await wait(150);
   assert.deepEqual(initialAdminState, initialViewerState);
