@@ -158,6 +158,17 @@ io.on('connection', async socket => {
     socket.emit('command-result', { player, comment, source: 'demo', ...result, at: Date.now() });
   });
 
+  socket.on('reset-demo', () => {
+    if (!isAdmin(socket)) return denyAdmin(socket);
+    try {
+      const snapshot = demoGame.reset();
+      socket.emit('demo-reset-complete', { ok: true, message: 'Data demo berhasil direset. Data LIVE tidak berubah.', snapshot });
+    } catch (error) {
+      console.error('Could not reset demo state:', error.message);
+      socket.emit('demo-reset-complete', { ok: false, message: 'Reset demo gagal. Data LIVE tidak berubah.' });
+    }
+  });
+
   socket.on('connect-tiktok', async raw => {
     if (!isAdmin(socket)) return denyAdmin(socket);
     const username = String(raw || '').trim().replace(/^@/, '');
