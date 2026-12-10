@@ -62,7 +62,7 @@ test('real PostgreSQL serializes concurrent score updates and survives store res
 
   await first.close();
   firstClosed = true;
-  restarted = new PostgresStore({ connectionString });
+  restarted = new PostgresStore({ connectionString: isolatedConnectionString });
   assert.equal((await restarted.load()).scores.Alice, 24);
   assert.equal((await restarted.load()).concurrentWrites, 24);
 });
