@@ -19,7 +19,7 @@ Jangan pernah menaruh token di source code, repository, URL, atau membagikannya 
 
 **Direkomendasikan untuk hosting:** hubungkan database PostgreSQL melalui panel hosting. Aplikasi menggunakan `DATABASE_URL` untuk transaksi dan query biasa, serta `DATABASE_URL_UNPOOLED` untuk koneksi khusus `LISTEN/NOTIFY`. Koneksi langsung/unpooled diperlukan karena listener PostgreSQL memakai status sesi dan tidak kompatibel dengan transaction pooler. Enzonic menyediakan kedua variabel saat database ditautkan. Saat variabel ini tersedia, PostgreSQL menjadi sumber data utama; server memuat snapshot dari tabel `game_state` saat startup dan menyimpan perubahan skor serta permainan sebelum menyiarkan state baru. Tabel dibuat otomatis saat aplikasi mulai.
 
-Jika tabel database masih kosong, server mencoba memigrasikan state lama dari `GAME_STATE_FILE` satu kali ke database. Jangan menghapus file state lama sampai migrasi dan pemeriksaan data berhasil.
+Pada V3, PostgreSQL adalah satu-satunya sumber data utama. Jika tabel database belum memiliki singleton state, server membuat state awal yang bersih. Server tidak mengimpor `GAME_STATE_FILE` atau legacy JSON ke PostgreSQL, sehingga data Demo lama tidak dapat masuk kembali melalui proses startup.
 
 Jika `DATABASE_URL` tidak tersedia, aplikasi kembali menggunakan penyimpanan JSON lokal melalui `GAME_STATE_FILE` (default `./data/game-state.json`). Penyimpanan lokal hanya aman bila path tersebut berada pada persistent storage yang dapat ditulis. Filesystem sementara atau direktori deployment yang diganti saat rilis tidak menjamin data bertahan.
 
