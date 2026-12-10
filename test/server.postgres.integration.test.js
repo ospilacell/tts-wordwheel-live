@@ -5,6 +5,7 @@ import net from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { io } from 'socket.io-client';
+import { PostgresStore } from '../src/postgres-store.js';
 
 const connectionString = process.env.TEST_DATABASE_URL;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -163,4 +164,64 @@ test('PostgreSQL-backed servers synchronize replicas, protect admin controls, an
   const afterRestart = await restoredState;
   assert.equal(afterRestart.leaderboard.some(player => player.player === 'Alice'), false);
   assert.equal(afterRestart.tts.find(question => question.id === 'tts-1').solved, false);
+});
+
+
+test('a committed PostgreSQL update is broadcast to a client on another server replica', {
+  skip: !connectionString,
+  timeout: 45000
+}, async t => {
+  const schema = `wordwheel_${randomUUID().replaceAll('-', '')}`;
+  const adminPool = new Pool({ connectionString });
+  await adminPool.query(`CREATE SCHEMA ${schema}`);
+  const scopedUrl = new URL(connectionString);
+  scopedUrl.searchParams.set('options', `-c search_path=${schema}`);
+  const databaseUrl = scopedUrl.toString();
+  const portA = await findFreePort();
+  const portB = await findFreePort();
+  const urlA = `http://127.0.0.1:${portA}`;
+  const urlB = `http://127.0.0.1:${portB}`;
+  let serverA;
+  let serverB;
+  let viewer;
+  const writer = new PostgresStore({ connectionString: databaseUrl });
+
+  t.after(async () => {
+    viewer?.socket.disconnect();
+    await stopServer(serverA);
+    await stopServer(serverB);
+    await writer.close();
+    await adminPool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+    await adminPool.end();
+  });
+
+  serverA = await startServer(portA, databaseUrl);
+  serverB = await startServer(portB, databaseUrl);
+  viewer = connectClient(urlB, '');
+  const initialStateReady = waitFor(viewer.socket, 'game-state');
+  await viewer.connected;
+  const initialState = await initialStateReady;
+  assert.equal(initialState.leaderboard.length, 0);
+
+  await writer.initialize();
+  const updatedState = waitFor(
+    viewer.socket,
+    'game-state',
+    state => state.leaderboard.some(player => player.player === 'CrossReplica' && player.points === 30)
+      && state.tts.find(question => question.id === 'tts-1')?.solved === true
+  );
+
+  await writer.transact(async current => ({
+    state: {
+      ...current,
+      ttsSolved: ['tts-1'],
+      scores: { ...current.scores, CrossReplica: 30 },
+      activity: [{ player: 'CrossReplica', game: 'tts', answer: 'KUCING', points: 10, at: Date.now() }]
+    },
+    result: 'committed'
+  }));
+
+  const received = await updatedState;
+  assert.equal(received.leaderboard.find(player => player.player === 'CrossReplica')?.points, 30);
+  assert.equal(received.tts.find(question => question.id === 'tts-1')?.solved, true);
 });
