@@ -120,6 +120,7 @@ io.on('connection', async socket => {
     }
   }
   socket.emit('game-state', game.snapshot());
+  socket.emit('demo-state', demoGame.snapshot());
   socket.emit('admin-auth-status', { authorized: isAdmin(socket), message: isAdmin(socket) ? 'Kontrol pengelola aktif.' : (ADMIN_TOKEN ? 'Masukkan token pengelola yang valid.' : 'ADMIN_TOKEN belum disetel di hosting.') });
   socket.emit('connector-status', { connected: Boolean(live), username: liveUsername, message: live ? `Terhubung ke @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.' });
 
@@ -156,12 +157,14 @@ io.on('connection', async socket => {
     }
     const result = demoGame.submit(player, command.game, command.answer);
     socket.emit('command-result', { player, comment, source: 'demo', ...result, at: Date.now() });
+    io.emit('demo-state', demoGame.snapshot());
   });
 
   socket.on('reset-demo', () => {
     if (!isAdmin(socket)) return denyAdmin(socket);
     try {
       const snapshot = demoGame.reset();
+      io.emit('demo-state', snapshot);
       socket.emit('demo-reset-complete', { ok: true, message: 'Data demo berhasil direset. Data LIVE tidak berubah.', snapshot });
     } catch (error) {
       console.error('Could not reset demo state:', error.message);
