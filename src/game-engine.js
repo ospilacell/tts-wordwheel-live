@@ -85,6 +85,16 @@ export class GameEngine {
     this.persist();
   }
 
+  reset() {
+    this.ttsSolved.clear();
+    this.wheelSolved.clear();
+    this.scores.clear();
+    this.activity = [];
+    this.activeGame = 'tts';
+    this.persist();
+    return this.snapshot();
+  }
+
   snapshot() {
     return {
       activeGame: this.activeGame,
