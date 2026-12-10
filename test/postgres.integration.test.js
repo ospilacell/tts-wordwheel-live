@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { Pool } from 'pg';
 import { PostgresStore } from '../src/postgres-store.js';
 
 const connectionString = process.env.TEST_DATABASE_URL;
@@ -8,14 +10,22 @@ test('real PostgreSQL serializes concurrent score updates and survives store res
   skip: !connectionString,
   timeout: 30000
 }, async t => {
-  const first = new PostgresStore({ connectionString });
-  const second = new PostgresStore({ connectionString });
+  const schema = `wordwheel_${randomUUID().replaceAll('-', '')}`;
+  const adminPool = new Pool({ connectionString });
+  await adminPool.query(`CREATE SCHEMA ${schema}`);
+  const scopedUrl = new URL(connectionString);
+  scopedUrl.searchParams.set('options', `-c search_path=${schema}`);
+  const isolatedConnectionString = scopedUrl.toString();
+  const first = new PostgresStore({ connectionString: isolatedConnectionString });
+  const second = new PostgresStore({ connectionString: isolatedConnectionString });
   let restarted;
   let firstClosed = false;
   t.after(async () => {
     if (!firstClosed) await first.close();
     await second.close();
     if (restarted) await restarted.close();
+    await adminPool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+    await adminPool.end();
   });
 
   await first.initialize();
