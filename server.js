@@ -2,7 +2,7 @@ import express from 'express';
 import http from 'node:http';
 import { Server } from 'socket.io';
 import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
-import { parseGameCommand, normalizePlayer, createEventDeduplicator, isAdminTokenValid } from './src/comment-adapter.js';
+import { parseGameCommand, normalizePlayer, extractTikTokChat, createEventDeduplicator, isAdminTokenValid } from './src/comment-adapter.js';
 import { GameEngine } from './src/game-engine.js';
 import { PostgresStore } from './src/postgres-store.js';
 import { attachTikTokReconnect } from './src/tiktok-reconnect.js';
@@ -228,7 +228,8 @@ io.on('connection', async socket => {
         if (tikTokChatEventCount === 1 || tikTokChatEventCount % 25 === 0) {
           console.info('[TikTok] CHAT diagnostic heartbeat.', { receivedEvents: tikTokChatEventCount });
         }
-        processChat(data.user?.uniqueId || data.user?.displayId || data.user?.nickname || 'Penonton', data.content ?? data.comment ?? '', 'tiktok', data.id || data.msgId || data.msg_id || data.eventId || null)
+        const chat = extractTikTokChat(data);
+        processChat(chat.username, chat.comment, 'tiktok', chat.eventId)
           .catch(error => console.error('Could not process TikTok chat:', error.message));
       });
       connection.on(WebcastEvent.ERROR, err => {
