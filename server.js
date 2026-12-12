@@ -30,6 +30,9 @@ let lastCommandAt = new Map();
 let persistenceQueue = Promise.resolve();
 let unsubscribeStore = null;
 let tikTokChatEventCount = 0;
+let tikTokRecognizedCommandCount = 0;
+let tikTokAcceptedAnswerCount = 0;
+let lastTikTokChatAt = null;
 const MAX_THROTTLE_KEYS = 5000;
 const isNewTikTokEvent = createEventDeduplicator();
 
@@ -41,6 +44,13 @@ app.get('/health', async (_req, res) => {
       ok: true,
       app: 'tts-wordwheel-live',
       liveConnected: Boolean(live),
+      liveUsername: liveUsername || null,
+      tikTokDiagnostics: {
+        chatEventsReceived: tikTokChatEventCount,
+        recognizedCommands: tikTokRecognizedCommandCount,
+        acceptedAnswers: tikTokAcceptedAnswerCount,
+        lastChatAt: lastTikTokChatAt
+      },
       persistence: store ? 'postgres' : 'local-json'
     });
   } catch {
@@ -67,7 +77,10 @@ async function processChat(username, comment, source = 'tiktok', eventId = null)
   if (source === 'tiktok' && !isNewTikTokEvent(eventId)) return;
   const command = parseGameCommand(comment);
   if (!command) return;
-  if (source === 'tiktok') console.info('[TikTok] Game command recognized.', { game: command.game });
+  if (source === 'tiktok') {
+    tikTokRecognizedCommandCount += 1;
+    console.info('[TikTok] Game command recognized.', { game: command.game });
+  }
   const player = normalizePlayer(username);
   const now = Date.now();
   const throttleKey = `${player}:${command.game}:${command.answer}`;
@@ -106,6 +119,7 @@ async function processChat(username, comment, source = 'tiktok', eventId = null)
       return;
     }
     io.emit('command-result', { player, comment: String(comment).slice(0, 160), source, ...result, at: now });
+    if (source === 'tiktok' && result.ok) tikTokAcceptedAnswerCount += 1;
     if (result.ok) broadcastState();
   });
 }
@@ -202,6 +216,7 @@ io.on('connection', async socket => {
       connection.on(WebcastEvent.CHAT, data => {
         if (live !== connection) return;
         tikTokChatEventCount += 1;
+        lastTikTokChatAt = Date.now();
         if (tikTokChatEventCount === 1 || tikTokChatEventCount % 25 === 0) {
           console.info('[TikTok] CHAT diagnostic heartbeat.', { receivedEvents: tikTokChatEventCount });
         }
