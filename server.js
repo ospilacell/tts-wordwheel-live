@@ -205,7 +205,7 @@ io.on('connection', async socket => {
         if (tikTokChatEventCount === 1 || tikTokChatEventCount % 25 === 0) {
           console.info('[TikTok] CHAT diagnostic heartbeat.', { receivedEvents: tikTokChatEventCount });
         }
-        processChat(data.user?.uniqueId || data.user?.nickname || 'Penonton', data.comment || '', 'tiktok', data.msgId || data.msg_id || data.eventId || null)
+        processChat(data.user?.uniqueId || data.user?.displayId || data.user?.nickname || 'Penonton', data.content ?? data.comment ?? '', 'tiktok', data.id || data.msgId || data.msg_id || data.eventId || null)
           .catch(error => console.error('Could not process TikTok chat:', error.message));
       });
       connection.on(WebcastEvent.ERROR, err => {
