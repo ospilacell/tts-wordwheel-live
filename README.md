@@ -38,7 +38,7 @@ Aplikasi ini adalah server Express yang membuka port HTTP dan koneksi Socket.IO.
 - Environment variable database: `DATABASE_URL` dan `DATABASE_URL_UNPOOLED` (keduanya disediakan saat PostgreSQL Enzonic ditautkan; variabel kedua dipakai untuk listener langsung `LISTEN/NOTIFY`).
 - Fallback opsional: `GAME_STATE_FILE` untuk mode JSON lokal atau migrasi awal.
 
-Setelah database ditautkan, pastikan `DATABASE_URL` tersedia di environment aplikasi dan lakukan uji startup, penyimpanan skor, restart, serta pemuatan kembali skor. Endpoint `/health` melaporkan mode persistensi yang sedang digunakan, tetapi tidak menggantikan uji baca/tulis database.
+Setelah database ditautkan, pastikan `DATABASE_URL` tersedia di environment aplikasi dan lakukan uji startup, penyimpanan skor, restart, serta pemuatan kembali skor. Endpoint `/health` melaporkan mode persistensi yang sedang digunakan, status koneksi LIVE, username room yang tersambung, serta diagnostik komentar TikTok (`chatEventsReceived`, `recognizedCommands`, `acceptedAnswers`, `lastChatAt`). Nilai diagnostik dimulai dari nol setelah proses server baru dan bertambah hanya ketika event CHAT diterima di proses yang terhubung. Endpoint ini tidak menampilkan isi komentar atau identitas penonton. Data diagnostik adalah indikator observasi, bukan bukti bahwa komentar akan selalu diterima; validasi akhir tetap memakai komentar nyata dari akun penonton. Endpoint `/health` tidak menggantikan uji baca/tulis database.
 
 ## Koneksi dan pengujian
 
