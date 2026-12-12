@@ -1,31 +1,54 @@
-# TTS & Word Wheel LIVE — Online Demo
+# TTS & Word Wheel LIVE
 
-Starter project untuk dashboard game dua perangkat.
+Dashboard permainan TTS dan Word Wheel dengan sinkronisasi real-time melalui Socket.IO.
 
-**Penting:** paket ini hanya memproses komentar simulasi. Belum ada koneksi TikTok LIVE atau pembaca komentar. Jangan masukkan password, cookie, token, atau kode login TikTok ke aplikasi ini.
+## Menjalankan server
 
-## Deploy contoh ke Render
+- Node.js 22 atau lebih baru
+- `npm install`
+- `npm start`
+- Buka port yang disediakan hosting (default lokal 3000)
 
-1. Buat akun di Render dan akun GitHub jika belum punya.
-2. Buat repository GitHub baru, lalu unggah semua isi folder project ini.
-3. Di Render, pilih **New → Blueprint** dan hubungkan repository tersebut.
-4. Render akan membaca `render.yaml`. Tinjau pengaturan lalu buat layanan.
-5. Setelah deploy selesai, buka URL HTTPS yang diberikan Render pada kedua HP.
-6. Gunakan tombol simulasi komentar untuk menguji jawaban, skor, dan sinkronisasi.
+## Konfigurasi pengelola
 
-## Menjalankan sendiri
+Setel environment variable `ADMIN_TOKEN` pada hosting dengan nilai acak yang panjang dan rahasia. Masukkan nilai yang sama pada bagian **Akses Pengelola** di dashboard. Tanpa variabel ini, kontrol pengelola (pilih permainan, demo input, sambung/putus TikTok LIVE) ditolak oleh server.
 
-1. Gunakan Node.js LTS.
-2. Jalankan `npm install`.
-3. Jalankan `npm start`.
-4. Buka `http://localhost:3000` pada perangkat yang menjalankan server.
-   Untuk akses dari HP lain pada jaringan lokal, gunakan alamat LAN perangkat server.
+Jangan pernah menaruh token di source code, repository, URL, atau membagikannya ke publik. Jika token bocor, ganti di environment hosting dan restart layanan.
 
-## Batasan prototipe
+## Persistensi data
 
-- Skor tersimpan sementara di memori; restart server akan menghapus skor.
-- Semua pengunjung URL demo dapat berinteraksi; jangan publikasikan URL untuk penggunaan produksi tanpa autentikasi.
-- Server cloud dibutuhkan untuk akses dari jaringan berbeda.
-- WebSocket/Socket.IO digunakan untuk sinkronisasi langsung.
-- Integrasi komentar TikTok tidak disertakan. Integrasi di masa depan harus memakai jalur yang diizinkan platform dan mematuhi ketentuannya.
-- Hosting gratis dapat memiliki batas pemakaian, jeda layanan, atau kebijakan yang berubah; periksa ketentuan penyedia sebelum digunakan.
+**Direkomendasikan untuk hosting:** hubungkan database PostgreSQL melalui panel hosting. Aplikasi menggunakan `DATABASE_URL` untuk transaksi dan query biasa, serta `DATABASE_URL_UNPOOLED` untuk koneksi khusus `LISTEN/NOTIFY`. Koneksi langsung/unpooled diperlukan karena listener PostgreSQL memakai status sesi dan tidak kompatibel dengan transaction pooler. Enzonic menyediakan kedua variabel saat database ditautkan. Saat variabel ini tersedia, PostgreSQL menjadi sumber data utama; server memuat snapshot dari tabel `game_state` saat startup dan menyimpan perubahan skor serta permainan sebelum menyiarkan state baru. Tabel dibuat otomatis saat aplikasi mulai.
+
+Pada V3, PostgreSQL adalah satu-satunya sumber data utama. Jika tabel database belum memiliki singleton state, server membuat state awal yang bersih. Server tidak mengimpor `GAME_STATE_FILE` atau legacy JSON ke PostgreSQL, sehingga data Demo lama tidak dapat masuk kembali melalui proses startup.
+
+Jika `DATABASE_URL` tidak tersedia, aplikasi kembali menggunakan penyimpanan JSON lokal melalui `GAME_STATE_FILE` (default `./data/game-state.json`). Penyimpanan lokal hanya aman bila path tersebut berada pada persistent storage yang dapat ditulis. Filesystem sementara atau direktori deployment yang diganti saat rilis tidak menjamin data bertahan.
+
+Jangan pernah memasukkan nilai connection string atau kredensial database ke repository, source code, tangkapan layar publik, atau log.
+
+## Deployment: Enzonic Node.js Hosting
+
+Aplikasi ini adalah server Express yang membuka port HTTP dan koneksi Socket.IO. Jalankan sebagai server Node.js jangka panjang, bukan sebagai situs statis.
+
+- Runtime: Node.js 22 atau lebih baru.
+- Install command: `npm install`.
+- Start command: `npm start`.
+- Port: gunakan nilai `PORT` yang disediakan Enzonic.
+- Health check: buka `/health`.
+- Environment variable pengelola: `ADMIN_TOKEN`.
+- Environment variable database: `DATABASE_URL` dan `DATABASE_URL_UNPOOLED` (keduanya disediakan saat PostgreSQL Enzonic ditautkan; variabel kedua dipakai untuk listener langsung `LISTEN/NOTIFY`).
+- Fallback opsional: `GAME_STATE_FILE` untuk mode JSON lokal atau migrasi awal.
+
+Setelah database ditautkan, pastikan `DATABASE_URL` tersedia di environment aplikasi dan lakukan uji startup, penyimpanan skor, restart, serta pemuatan kembali skor. Endpoint `/health` melaporkan mode persistensi yang sedang digunakan, status koneksi LIVE, username room yang tersambung, serta diagnostik komentar TikTok (`chatEventsReceived`, `recognizedCommands`, `acceptedAnswers`, `lastChatAt`). Nilai diagnostik dimulai dari nol setelah proses server baru dan bertambah hanya ketika event CHAT diterima di proses yang terhubung. Endpoint ini tidak menampilkan isi komentar atau identitas penonton. Data diagnostik adalah indikator observasi, bukan bukti bahwa komentar akan selalu diterima; validasi akhir tetap memakai komentar nyata dari akun penonton. Endpoint `/health` tidak menggantikan uji baca/tulis database.
+
+## Koneksi dan pengujian
+
+- Socket.IO menyiapkan connection-state recovery untuk gangguan sementara; pemulihan bersifat best-effort.
+- Klien tetap menerima snapshot game terbaru saat tersambung.
+- `npm test` menjalankan pengujian Node bawaan untuk game engine, adapter TikTok, autentikasi admin, penyimpanan PostgreSQL (mock pool), dan pemulihan state.
+- GitHub Actions menjalankan tes pada push branch pengembangan dan pull request ke `main`.
+
+## Catatan operasional
+
+- Pertahankan branch produksi dan V2 terpisah sampai branch pengembangan lolos review dan uji hosting.
+- Integrasi TikTok menggunakan library pihak ketiga tidak resmi; kompatibilitas dapat berubah. Jangan memasukkan password, cookie, atau kode login TikTok.
+- Sebelum penggunaan publik, lakukan uji dua perangkat, uji restart dengan database nyata, dan tinjau keamanan serta pembatasan akses hosting.
