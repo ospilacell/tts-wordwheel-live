@@ -1,4 +1,4 @@
-/** Bounded reconnect controller for an established TikTok LIVE connection. */
+/** Bounded reconnect controller for initial connection failures and established LIVE connections. */
 export function attachTikTokReconnect(connection, {
   isCurrent = () => true,
   onStatus = () => {},
@@ -79,6 +79,11 @@ export function attachTikTokReconnect(connection, {
   connection.on('streamEnd', onStreamEnd);
 
   return {
+    // Called when the first connect() promise rejects. The connector does not
+    // emit "disconnected" for a connection that never became established.
+    start() {
+      scheduleReconnect();
+    },
     stop() {
       stopped = true;
       if (timer) clearTimeout(timer);
