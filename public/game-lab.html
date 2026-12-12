@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab Uji Embed Game — V3</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#f3f5ff;font:15px system-ui,sans-serif}
+header,main{max-width:900px;margin:auto;padding:16px}h1{font-size:22px;margin:8px 0}p{color:#b9c6dc;line-height:1.5}
+.notice{border:1px solid #8b7440;background:#302817;color:#ffe3a3;padding:12px;border-radius:12px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}button,a{border:0;border-radius:9px;padding:10px 13px;background:#34486a;color:white;text-decoration:none;font-weight:650;cursor:pointer}
+button.active{background:#705ce6}.stage{width:min(100%,420px);height:min(74vh,746px);min-height:480px;margin:14px auto;border:1px solid #526889;border-radius:14px;overflow:hidden;background:#fff}
+iframe{width:100%;height:100%;border:0;background:#fff}.meta{display:flex;gap:8px;flex-wrap:wrap}.tag{font-size:12px;padding:5px 8px;border-radius:20px;background:#26395b}
+@media(max-width:480px){header,main{padding:12px}.stage{width:100%;height:calc(100vw * 1.45);min-height:500px;max-height:72vh}}
+</style></head>
+<body>
+<header><h1>🧪 Lab Uji Embed Game V3</h1><p>Halaman percobaan terpisah. Tidak mengubah dashboard LIVE, PostgreSQL, skor, atau konfigurasi produksi.</p>
+<div class="notice"><b>Status:</b> URL embed di bawah adalah kandidat uji dari halaman penyedia, bukan hasil verifikasi kompatibilitas. Browser tidak mengizinkan V3 membaca isi iframe lintas-domain, jadi tampilan, bahasa, kontrol, dan permainan harus dinilai langsung. Jangan masukkan token atau data pribadi ke game eksternal.</div></header>
+<main>
+<nav>
+<button class="active" data-game="crossword">Crossword Labs — TTS</button>
+<button data-game="puzzel">Puzzel.org — TTS demo</button>
+<button data-game="wheel">Yuzool — Word Wheel</button>
+</nav>
+<div class="meta"><span class="tag">Area portrait</span><span class="tag">Mode evaluasi</span><span class="tag">Tidak menyimpan skor V3</span></div>
+<div class="stage"><iframe id="gameFrame" title="Game eksternal untuk evaluasi" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen"></iframe></div>
+<p id="gameInfo">Crossword Labs: kandidat embed TTS. Periksa apakah puzzle berbahasa Indonesia benar-benar terbuka dan bisa dimainkan.</p>
+<p><a id="openExternal" href="https://crosswordlabs.com/embed/bahasa-indonesia-2132" target="_blank" rel="noopener noreferrer">Buka game langsung di tab baru ↗</a></p>
+<p><b>Catatan integrasi:</b> embed hanya menampilkan permainan. Skor belum otomatis masuk leaderboard V3. Itu membutuhkan API, postMessage yang didokumentasikan penyedia, atau callback resmi.</p>
+</main>
+<script>
+const games={
+ crossword:{url:"https://crosswordlabs.com/embed/bahasa-indonesia-2132",title:"Crossword Labs",info:"Kandidat TTS Bahasa Indonesia. Periksa apakah puzzle dapat dimainkan, bukan hanya dimuat."},
+ puzzel:{url:"https://puzzel.org/en/crossword/embed?p=-N7G3WdPBEnNh4jW6-Q7",title:"Puzzel.org",info:"Embed contoh/demonstrasi penyedia, bukan puzzle Indonesia milik proyek. Perlu membuat atau memilih puzzle Indonesia sendiri."},
+ wheel:{url:"https://www.yuzool.com/word-wheel/?embed=1",title:"Yuzool Word Wheel",info:"Kandidat Word Wheel. Bahasa Indonesia dan kecocokan rasio portrait belum terkonfirmasi."}
+};
+const frame=document.getElementById("gameFrame"),info=document.getElementById("gameInfo"),link=document.getElementById("openExternal");
+function select(name){const g=games[name];frame.src=g.url;info.textContent=g.info;link.href=g.url;link.textContent="Buka "+g.title+" langsung di tab baru ↗";document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.game===name))}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>select(b.dataset.game)));
+select("crossword");
+</script></body></html>
