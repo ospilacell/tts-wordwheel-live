@@ -139,7 +139,7 @@ io.on('connection', async socket => {
   socket.emit('game-state', game.snapshot());
   socket.emit('demo-state', demoGame.snapshot());
   socket.emit('admin-auth-status', { authorized: isAdmin(socket), message: isAdmin(socket) ? 'Kontrol pengelola aktif.' : (ADMIN_TOKEN ? 'Masukkan token pengelola yang valid.' : 'ADMIN_TOKEN belum disetel di hosting.') });
-  socket.emit('connector-status', { connected: liveIsConnected, username: liveUsername, message: liveIsConnected ? `Terhubung ke @${liveUsername}` : (liveUsername ? `Sedang mencoba menghubungkan @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.') });
+  socket.emit('connector-status', { connected: liveIsConnected, username: liveUsername, message: liveIsConnected ? `Terhubung ke @${liveUsername}` : (liveUsername ? `TikTok LIVE @${liveUsername} belum terhubung.` : 'Belum terhubung ke TikTok LIVE.') });
 
   socket.on('select-game', gameName => {
     if (!isAdmin(socket)) return denyAdmin(socket);
@@ -241,7 +241,7 @@ io.on('connection', async socket => {
           message: detail
         });
         if (live !== connection) return;
-        io.emit('connector-status', { connected: false, message: `Gangguan koneksi LIVE: ${detail.slice(0, 120)}` });
+        io.emit('connector-status', { connected: liveIsConnected, message: `Gangguan koneksi LIVE: ${detail.slice(0, 120)}` });
       });
       // Attach lifecycle listeners before the first connect(): the library rejects
       // initial failures without emitting "disconnected", so the controller must
