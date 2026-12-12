@@ -73,3 +73,24 @@ test('retries are bounded after repeated initial and retry failures', async () =
     controller.stop();
   }
 });
+
+test('stream end cancels a pending retry and prevents reconnecting', async () => {
+  const connection = new FakeConnection([new Error('initial failure'), undefined]);
+  const statuses = [];
+  const controller = attachTikTokReconnect(connection, {
+    baseDelayMs: 20,
+    maxDelayMs: 20,
+    onStatus: status => statuses.push(status)
+  });
+  try {
+    await assert.rejects(connection.connect(), /initial failure/);
+    controller.start();
+    connection.emit('streamEnd');
+    await wait(35);
+    assert.equal(connection.calls, 1);
+    assert.equal(statuses.at(-1).connected, false);
+    assert.match(statuses.at(-1).message, /berakhir/i);
+  } finally {
+    controller.stop();
+  }
+});
