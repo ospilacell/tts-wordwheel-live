@@ -24,7 +24,7 @@ function canBuildWord(word, letters) {
 // dictionary word constructible from these letters, not only four hard-coded answers.
 const WHEEL = {
   letters: ['U', 'A', 'T', 'R', 'H', 'I', 'P', 'C'],
-  answers: [...new Set(WORDS.filter(word => canBuildWord(word, ['B', 'O', 'L', 'A', 'R', 'D', 'J', 'A'])))]
+  answers: [...new Set(WORDS.filter(word => canBuildWord(word, ['U', 'A', 'T', 'R', 'H', 'I', 'P', 'C'])))]
 };
 
 export class GameEngine {
