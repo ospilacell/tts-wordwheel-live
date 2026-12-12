@@ -25,6 +25,7 @@ const PORT = process.env.PORT || 3000;
 let live = null;
 let liveUsername = '';
 let liveReconnectController = null;
+let liveIsConnected = false;
 let connecting = false;
 let lastCommandAt = new Map();
 let persistenceQueue = Promise.resolve();
@@ -43,7 +44,7 @@ app.get('/health', async (_req, res) => {
     res.json({
       ok: true,
       app: 'tts-wordwheel-live',
-      liveConnected: Boolean(live),
+      liveConnected: liveIsConnected,
       liveUsername: liveUsername || null,
       tikTokDiagnostics: {
         chatEventsReceived: tikTokChatEventCount,
@@ -138,7 +139,7 @@ io.on('connection', async socket => {
   socket.emit('game-state', game.snapshot());
   socket.emit('demo-state', demoGame.snapshot());
   socket.emit('admin-auth-status', { authorized: isAdmin(socket), message: isAdmin(socket) ? 'Kontrol pengelola aktif.' : (ADMIN_TOKEN ? 'Masukkan token pengelola yang valid.' : 'ADMIN_TOKEN belum disetel di hosting.') });
-  socket.emit('connector-status', { connected: Boolean(live), username: liveUsername, message: live ? `Terhubung ke @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.' });
+  socket.emit('connector-status', { connected: liveIsConnected, username: liveUsername, message: live ? `Terhubung ke @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.' });
 
   socket.on('select-game', gameName => {
     if (!isAdmin(socket)) return denyAdmin(socket);
@@ -219,6 +220,7 @@ io.on('connection', async socket => {
       });
       live = connection;
       liveUsername = username;
+      liveIsConnected = false;
       connection.on(WebcastEvent.CHAT, data => {
         if (live !== connection) return;
         tikTokChatEventCount += 1;
@@ -241,17 +243,22 @@ io.on('connection', async socket => {
         if (live !== connection) return;
         io.emit('connector-status', { connected: false, message: `Gangguan koneksi LIVE: ${detail.slice(0, 120)}` });
       });
-      console.info('[TikTok] Calling connector.connect().', { username });
-      await connection.connect();
-      console.info('[TikTok] Connector connected successfully.', { username });
-      if (live !== connection) return;
+      // Attach lifecycle listeners before the first connect(): the library rejects
+      // initial failures without emitting "disconnected", so the controller must
+      // also be able to start a bounded retry after that rejection.
       liveReconnectController = attachTikTokReconnect(connection, {
         isCurrent: () => live === connection,
         onStatus: status => {
           if (live !== connection) return;
+          liveIsConnected = Boolean(status.connected);
           io.emit('connector-status', { ...status, username });
         }
       });
+      console.info('[TikTok] Calling connector.connect().', { username });
+      await connection.connect();
+      console.info('[TikTok] Connector connected successfully.', { username });
+      if (live !== connection) return;
+      liveIsConnected = true;
       io.emit('connector-status', { connected: true, username, message: `Terhubung ke LIVE @${username}` });
     } catch (err) {
       console.error('[TikTok] Connection attempt failed.', {
@@ -263,12 +270,13 @@ io.on('connection', async socket => {
         cause: err?.cause ? String(err.cause?.message || err.cause).slice(0, 300) : null
       });
       if (connection && live === connection) {
-        liveReconnectController?.stop();
-        liveReconnectController = null;
-        live = null;
-        liveUsername = '';
+        liveIsConnected = false;
+        // Initial connect() failures do not emit "disconnected". Start the same
+        // single bounded controller explicitly instead of discarding the client.
+        liveReconnectController?.start();
+      } else {
+        io.emit('connector-status', { connected: false, message: `Gagal terhubung: ${String(err?.message || err).slice(0, 160)}` });
       }
-      io.emit('connector-status', { connected: false, message: `Gagal terhubung: ${String(err?.message || err).slice(0, 160)}` });
     } finally { connecting = false; }
   });
 
@@ -277,6 +285,7 @@ io.on('connection', async socket => {
     const connection = live;
     live = null;
     liveUsername = '';
+    liveIsConnected = false;
     liveReconnectController?.stop();
     liveReconnectController = null;
     if (connection) { try { await connection.disconnect(); } catch {} }
@@ -313,6 +322,7 @@ async function shutdown() {
   const activeConnection = live;
   live = null;
   liveUsername = '';
+  liveIsConnected = false;
   liveReconnectController?.stop();
   liveReconnectController = null;
   if (activeConnection) {
