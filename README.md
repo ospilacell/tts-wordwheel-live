@@ -103,3 +103,10 @@ File `test/game-content.test.js` menambahkan pemeriksaan Node.js untuk validitas
 ### Eksperimen TTS berbentuk kotak silang
 
 Halaman `public/crossword-grid-prototype.html` menambahkan generator grid mendatar/menurun berbasis persilangan huruf dari bank petunjuk Indonesia. Halaman ini eksperimental: algoritme greedy dapat menghasilkan jumlah kata yang berbeda pada setiap puzzle dan tidak menjamin seluruh bank terpasang. Uji manual di browser tetap diperlukan. Jawaban dan skor diproses di browser; belum ada penyimpanan PostgreSQL, leaderboard, timer, identitas pemain, atau sinkronisasi LIVE. Jangan jadikan halaman ini produksi sebelum pengujian layout ponsel, validasi seluruh persilangan, aksesibilitas, dan API skor server selesai.
+
+
+### Runtime game engine memakai bank konten Indonesia
+
+Perubahan pada `src/game-engine.js` menghapus daftar hard-coded tiga soal TTS dan empat jawaban Word Wheel. Engine kini memuat soal TTS dari `docs/indonesian-crossword-bank-seed.json` dan kosakata Word Wheel dari `docs/indonesian-wordwheel-dictionary-seed.json`. Roda huruf awal tetap stabil agar perilaku game lama tidak berubah, sedangkan daftar jawaban yang diterima dihitung dari kamus dan huruf yang tersedia. Tes runtime ada di `test/game-engine.test.js`.
+
+Catatan: ini menghubungkan konten seed ke jalur skor engine yang sudah digunakan server, tetapi bukan bank tak terbatas, belum berupa generator puzzle TTS penuh di dashboard utama, dan belum membuktikan perilaku pada Production. Perubahan konten juga mengubah daftar soal yang dianggap sudah terjawab; skor historis dipertahankan, tetapi ID soal lama yang tidak ada dalam bank baru tidak lagi ditandai selesai.
