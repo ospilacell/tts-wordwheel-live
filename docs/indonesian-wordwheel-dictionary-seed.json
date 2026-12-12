@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "language": "id",
   "title": "Kamus kandidat Word Wheel Indonesia",
-  "status": "development_seed_not_production",
+  "status": "runtime_integrated_development_only",
   "rules": {
     "minimumLetters": 3,
     "maximumLetters": 9,
     "normalize": "uppercase A-Z",
     "excludeDuplicates": true
   },
-  "note": "Daftar awal kata umum yang dikurasi untuk uji prototipe. Perlu validasi KBBI, filter kata tidak pantas, dan pengujian permainan sebelum LIVE.",
+  "note": "Daftar awal kata umum yang dibaca GameEngine pada branch pengembangan. Perlu validasi KBBI, filter kata tidak pantas, perluasan variasi huruf, dan pengujian permainan sebelum LIVE.",
   "words": [
     {
       "id": "id-word-001",
