@@ -208,6 +208,8 @@ io.on('connection', async socket => {
         const previous = live;
         live = null;
         liveUsername = '';
+        liveIsConnected = false;
+        io.emit('connector-status', { connected: false, username, message: 'Mengganti koneksi TikTok LIVE...' });
         liveReconnectController?.stop();
         liveReconnectController = null;
         try { await previous.disconnect(); } catch {}
