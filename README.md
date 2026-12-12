@@ -47,6 +47,23 @@ Setelah database ditautkan, pastikan `DATABASE_URL` tersedia di environment apli
 - `npm test` menjalankan pengujian Node bawaan untuk game engine, adapter TikTok, autentikasi admin, penyimpanan PostgreSQL (mock pool), dan pemulihan state.
 - GitHub Actions menjalankan tes pada push branch pengembangan dan pull request ke `main`.
 
+## Lab evaluasi game eksternal (branch pengembangan)
+
+Branch `v3-game-embed-evaluation` menambahkan halaman terpisah `/game-lab.html`. Express sudah melayani direktori `public` melalui `express.static('public')`, sehingga halaman ini tersedia sebagai file statis saat branch tersebut dijalankan. Halaman ini bukan bagian dari dashboard produksi.
+
+Kandidat yang ditampilkan:
+- Crossword Labs: kandidat TTS berbahasa Indonesia; alamat embed perlu diuji langsung.
+- Puzzel.org: contoh embed penyedia; contoh puzzle belum merupakan konten Indonesia milik proyek.
+- Yuzool Word Wheel: kandidat roda kata; bahasa Indonesia belum dikonfirmasi.
+
+Batasan yang diketahui:
+- Iframe lintas-domain hanya menampilkan game; V3 tidak dapat membaca isi halaman atau skor secara langsung karena batas keamanan browser.
+- Jangan menganggap skor tersinkron ke PostgreSQL. Integrasi memerlukan API atau pesan lintas-frame resmi yang didokumentasikan penyedia.
+- Rasio area host dibuat portrait, tetapi game di dalam iframe dapat mempertahankan layout sendiri dan belum terbukti memenuhi 9:16.
+- Halaman evaluasi tidak mengubah database, konektor TikTok, otorisasi admin, atau leaderboard produksi.
+
+Jalankan branch pengembangan dan buka `/game-lab.html` untuk memeriksa setiap kandidat. Jangan gabungkan ke branch produksi sebelum URL embed, dukungan Bahasa Indonesia, tampilan HP, kebijakan penyedia, dan jalur integrasi skor diverifikasi.
+
 ## Catatan operasional
 
 - Pertahankan branch produksi dan V2 terpisah sampai branch pengembangan lolos review dan uji hosting.
