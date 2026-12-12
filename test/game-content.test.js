@@ -19,7 +19,6 @@ test('Indonesian crossword seed has unique, complete clue records', () => {
     ids.add(entry.id);
     assert.match(entry.answer, /^[A-Z]{3,}$/);
     assert.ok(entry.clue.trim().length > 8);
-    assert.equal(entry.answer.length, entry.answer.length);
   }
 });
 
