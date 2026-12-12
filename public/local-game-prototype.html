@@ -26,7 +26,7 @@
 <p class="muted">Konten awal buatan proyek: 30 petunjuk TTS dan kamus Word Wheel pengembangan. Belum tervalidasi penuh terhadap KBBI.</p>
 </main>
 <script>
-let clues=[],words=[],ci=0,ts=0,ws=0,used=new Set(),wheelLetters="";
+let clues=[],words=[],ci=0,ts=0,ws=0,used=new Set(),answeredClues=new Set(),wheelLetters="";
 const $=id=>document.getElementById(id);
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");
 async function load(){
