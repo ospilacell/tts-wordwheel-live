@@ -98,3 +98,8 @@ Buka `/local-game-prototype.html` pada deployment branch pengembangan. Ini proto
 ### Tes otomatis konten game
 
 File `test/game-content.test.js` menambahkan pemeriksaan Node.js untuk validitas JSON bank TTS, ID soal unik, format jawaban, keunikan dan panjang kata Word Wheel, serta keberadaan mekanisme skor lokal prototipe. Jalankan dengan `npm test`. Hasil tes harus tetap diperiksa di CI sebelum PR siap digabung.
+
+
+### Eksperimen TTS berbentuk kotak silang
+
+Halaman `public/crossword-grid-prototype.html` menambahkan generator grid mendatar/menurun berbasis persilangan huruf dari bank petunjuk Indonesia. Halaman ini eksperimental: algoritme greedy dapat menghasilkan jumlah kata yang berbeda pada setiap puzzle dan tidak menjamin seluruh bank terpasang. Uji manual di browser tetap diperlukan. Jawaban dan skor diproses di browser; belum ada penyimpanan PostgreSQL, leaderboard, timer, identitas pemain, atau sinkronisasi LIVE. Jangan jadikan halaman ini produksi sebelum pengujian layout ponsel, validasi seluruh persilangan, aksesibilitas, dan API skor server selesai.
