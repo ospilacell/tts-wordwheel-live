@@ -89,6 +89,16 @@ test('two clients synchronize, admin controls are protected, and saved scores su
   const port = await findFreePort();
   const url = `http://127.0.0.1:${port}`;
   let server = await startServer(port, stateFile);
+  const healthResponse = await fetch(`http://127.0.0.1:${port}/health`);
+  const health = await healthResponse.json();
+  assert.equal(health.ok, true);
+  assert.equal(health.liveConnected, false);
+  assert.deepEqual(health.tikTokDiagnostics, {
+    chatEventsReceived: 0,
+    recognizedCommands: 0,
+    acceptedAnswers: 0,
+    lastChatAt: null
+  });
   let admin;
   let viewer;
 
