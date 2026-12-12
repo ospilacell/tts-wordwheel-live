@@ -8,6 +8,18 @@ export function parseGameCommand(message) {
   return { game: match[1].toLowerCase(), answer: match[2].normalize('NFKC').toLocaleUpperCase('id-ID') };
 }
 
+/**
+ * Normalize the current TikTok LIVE Connector chat payload into the fields
+ * consumed by the game pipeline. Keep legacy aliases as compatibility fallbacks.
+ */
+export function extractTikTokChat(data = {}) {
+  return {
+    username: data.user?.uniqueId || data.user?.displayId || data.user?.nickname || 'Penonton',
+    comment: String(data.content ?? data.comment ?? ''),
+    eventId: data.id || data.msgId || data.msg_id || data.eventId || null
+  };
+}
+
 export function normalizePlayer(value) {
   const name = String(value ?? 'Pemain').trim().replace(/^@/, '').slice(0, 32);
   return name || 'Pemain';
