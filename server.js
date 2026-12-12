@@ -139,7 +139,7 @@ io.on('connection', async socket => {
   socket.emit('game-state', game.snapshot());
   socket.emit('demo-state', demoGame.snapshot());
   socket.emit('admin-auth-status', { authorized: isAdmin(socket), message: isAdmin(socket) ? 'Kontrol pengelola aktif.' : (ADMIN_TOKEN ? 'Masukkan token pengelola yang valid.' : 'ADMIN_TOKEN belum disetel di hosting.') });
-  socket.emit('connector-status', { connected: liveIsConnected, username: liveUsername, message: live ? `Terhubung ke @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.' });
+  socket.emit('connector-status', { connected: liveIsConnected, username: liveUsername, message: liveIsConnected ? `Terhubung ke @${liveUsername}` : (liveUsername ? `Sedang mencoba menghubungkan @${liveUsername}` : 'Belum terhubung ke TikTok LIVE.') });
 
   socket.on('select-game', gameName => {
     if (!isAdmin(socket)) return denyAdmin(socket);
