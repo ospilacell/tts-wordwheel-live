@@ -211,7 +211,12 @@ io.on('connection', async socket => {
         liveReconnectController = null;
         try { await previous.disconnect(); } catch {}
       }
-      connection = new TikTokLiveConnection(username, { processInitialData: false });
+      connection = new TikTokLiveConnection(username, {
+        processInitialData: false,
+        // Avoid the room-info HTTP request during connect; TikTok may reject
+        // that request independently of the LIVE WebSocket handshake.
+        fetchRoomInfoOnConnect: false
+      });
       live = connection;
       liveUsername = username;
       connection.on(WebcastEvent.CHAT, data => {
