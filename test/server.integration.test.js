@@ -128,7 +128,7 @@ test('two clients synchronize, admin controls are protected, and saved scores su
 
   const demoResult = waitFor(admin.socket, 'command-result', result => result.source === 'demo' && result.ok === true);
   const demoSnapshot = waitFor(admin.socket, 'demo-state', snapshot => snapshot.activity.some(item => item.player === 'Alice'));
-  admin.socket.emit('demo-comment', { username: 'Alice', comment: '!tts KUCING' });
+  admin.socket.emit('demo-comment', { username: 'Alice', comment: '!tts BUMI' });
   const result = await demoResult;
   const demoAfterAnswer = await demoSnapshot;
   assert.equal(demoAfterAnswer.activity[0].player, 'Alice');
@@ -139,10 +139,10 @@ test('two clients synchronize, admin controls are protected, and saved scores su
   assert.equal(initialAdminState.leaderboard.some(player => player.player === 'Alice'), false);
 
   const denied = waitFor(viewer.socket, 'admin-error');
-  viewer.socket.emit('demo-comment', { username: 'Mallory', comment: '!tts DINGIN' });
+  viewer.socket.emit('demo-comment', { username: 'Mallory', comment: '!tts BUMI' });
   const denial = await denied;
   assert.match(denial.message, /tidak valid/i);
-  assert.equal(initialAdminState.tts.find(question => question.id === 'tts-2').solved, false);
+  assert.equal(initialAdminState.tts.find(question => question.id === 'id-general-002').solved, false);
 
   const disconnected = waitFor(admin.socket, 'disconnect');
   await stopServer(server);
@@ -154,5 +154,5 @@ test('two clients synchronize, admin controls are protected, and saved scores su
   await reconnected;
   const afterRestart = await restoredState;
   assert.equal(afterRestart.leaderboard.some(player => player.player === 'Alice'), false);
-  assert.equal(afterRestart.tts.find(question => question.id === 'tts-1').solved, false);
+  assert.equal(afterRestart.tts.find(question => question.id === 'id-general-001').solved, false);
 });
