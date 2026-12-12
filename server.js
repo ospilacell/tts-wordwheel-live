@@ -201,6 +201,7 @@ io.on('connection', async socket => {
     }
     connecting = true;
     let connection = null;
+    console.info('[TikTok] Connection requested.', { username });
     try {
       if (live) {
         const previous = live;
@@ -224,10 +225,20 @@ io.on('connection', async socket => {
           .catch(error => console.error('Could not process TikTok chat:', error.message));
       });
       connection.on(WebcastEvent.ERROR, err => {
+        const detail = String(err?.message || err).slice(0, 300);
+        console.error('[TikTok] Connector error event.', {
+          username,
+          name: err?.name || null,
+          code: err?.code || null,
+          statusCode: err?.statusCode || err?.response?.status || null,
+          message: detail
+        });
         if (live !== connection) return;
-        io.emit('connector-status', { connected: false, message: `Gangguan koneksi LIVE: ${String(err?.message || err).slice(0, 120)}` });
+        io.emit('connector-status', { connected: false, message: `Gangguan koneksi LIVE: ${detail.slice(0, 120)}` });
       });
+      console.info('[TikTok] Calling connector.connect().', { username });
       await connection.connect();
+      console.info('[TikTok] Connector connected successfully.', { username });
       if (live !== connection) return;
       liveReconnectController = attachTikTokReconnect(connection, {
         isCurrent: () => live === connection,
@@ -238,6 +249,14 @@ io.on('connection', async socket => {
       });
       io.emit('connector-status', { connected: true, username, message: `Terhubung ke LIVE @${username}` });
     } catch (err) {
+      console.error('[TikTok] Connection attempt failed.', {
+        username,
+        name: err?.name || null,
+        code: err?.code || null,
+        statusCode: err?.statusCode || err?.response?.status || null,
+        message: String(err?.message || err).slice(0, 500),
+        cause: err?.cause ? String(err.cause?.message || err.cause).slice(0, 300) : null
+      });
       if (connection && live === connection) {
         liveReconnectController?.stop();
         liveReconnectController = null;
