@@ -40,6 +40,10 @@ Aplikasi ini adalah server Express yang membuka port HTTP dan koneksi Socket.IO.
 
 Setelah database ditautkan, pastikan `DATABASE_URL` tersedia di environment aplikasi dan lakukan uji startup, penyimpanan skor, restart, serta pemuatan kembali skor. Endpoint `/health` melaporkan mode persistensi yang sedang digunakan, status koneksi LIVE, username room yang tersambung, serta diagnostik komentar TikTok (`chatEventsReceived`, `recognizedCommands`, `acceptedAnswers`, `lastChatAt`). Nilai diagnostik dimulai dari nol setelah proses server baru dan bertambah hanya ketika event CHAT diterima di proses yang terhubung. Endpoint ini tidak menampilkan isi komentar atau identitas penonton. Data diagnostik adalah indikator observasi, bukan bukti bahwa komentar akan selalu diterima; validasi akhir tetap memakai komentar nyata dari akun penonton. Endpoint `/health` tidak menggantikan uji baca/tulis database.
 
+## Browser-based Web TTS
+
+The dashboard includes an optional Web Speech API reader for TikTok LIVE comments. The server sends comment text only to sockets authenticated with `ADMIN_TOKEN`; public visitor sockets do not receive raw comment text. The operator enables or disables speech in the dashboard. Speech is synthesized locally by the operator's browser/device and is not generated or streamed by the server. For livestream audio, capture the operator browser/device audio in the streaming setup. Browser voice availability and Indonesian voice quality depend on the device and browser.
+
 ## Koneksi dan pengujian
 
 - Socket.IO menyiapkan connection-state recovery untuk gangguan sementara; pemulihan bersifat best-effort.

@@ -231,6 +231,17 @@ io.on('connection', async socket => {
           console.info('[TikTok] CHAT diagnostic heartbeat.', { receivedEvents: tikTokChatEventCount });
         }
         const chat = extractTikTokChat(data);
+        // Browser-based TTS is delivered only to authenticated admin dashboards.
+        // Public visitor sockets never receive raw TikTok comment text.
+        for (const client of io.sockets.sockets.values()) {
+          if (isAdmin(client)) {
+            client.emit('tiktok-chat', {
+              username: String(chat.username || 'Penonton').slice(0, 48),
+              comment: String(chat.comment || '').slice(0, 240),
+              at: Date.now()
+            });
+          }
+        }
         processChat(chat.username, chat.comment, 'tiktok', chat.eventId)
           .catch(error => console.error('Could not process TikTok chat:', error.message));
       });
