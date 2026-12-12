@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "language": "id",
   "title": "Bank Soal TTS Indonesia — Seed V3",
-  "status": "starter_content_not_production_integrated",
-  "note": "30 entri awal buatan proyek untuk prototipe dan pengujian. Bukan bank soal tak terbatas dan belum terhubung ke game/leaderboard.",
+  "status": "runtime_integrated_development_only",
+  "note": "30 entri awal buatan proyek; sudah dibaca GameEngine pada branch pengembangan. Belum divalidasi KBBI, bukan bank soal tak terbatas, dan belum diverifikasi pada deployment produksi.",
   "entries": [
     {
       "id": "id-general-001",
