@@ -6,8 +6,8 @@ test('reset clears only the selected in-memory demo engine', () => {
   const live = new GameEngine({ loadFromFile: false, persistToFile: false });
   const demo = new GameEngine({ loadFromFile: false, persistToFile: false });
 
-  assert.equal(demo.submit('Pemain Demo', 'tts', 'KUCING').ok, true);
-  assert.equal(demo.submit('Pemain Demo', 'wheel', 'BOLA').ok, true);
+  assert.equal(demo.submit('Pemain Demo', 'tts', 'BUMI').ok, true);
+  assert.equal(demo.submit('Pemain Demo', 'wheel', 'PUTIH').ok, true);
   assert.equal(live.snapshot().leaderboard.length, 0);
   assert.equal(live.snapshot().activity.length, 0);
 
