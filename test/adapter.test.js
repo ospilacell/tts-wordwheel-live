@@ -74,6 +74,22 @@ test('TikTok chat normalization keeps compatibility with older comment payloads'
   });
 });
 
+test('a modern TikTok chat answer reaches the game engine and awards the leaderboard score', () => {
+  const tmp = temporaryStateFile();
+  try {
+    const game = new GameEngine({ stateFile: tmp.file });
+    const chat = extractTikTokChat({
+      id: 'live-answer-1',
+      content: '!tts kucing',
+      user: { displayId: 'live_viewer' }
+    });
+    const command = parseGameCommand(chat.comment);
+    assert.equal(command.game, 'tts');
+    assert.equal(game.submit(normalizePlayer(chat.username), command.game, command.answer).ok, true);
+    assert.deepEqual(game.snapshot().leaderboard[0], { player: 'live_viewer', points: 10 });
+  } finally { tmp.cleanup(); }
+});
+
 test('provider event IDs are processed only once and cache is bounded', () => {
   const isNew = createEventDeduplicator({ limit: 2 });
   assert.equal(isNew('event-1'), true);
