@@ -23,7 +23,7 @@ function canBuildWord(word, letters) {
 // Keep the initial wheel stable for existing users while allowing every valid
 // dictionary word constructible from these letters, not only four hard-coded answers.
 const WHEEL = {
-  letters: ['B', 'O', 'L', 'A', 'R', 'D', 'J', 'A'],
+  letters: ['U', 'A', 'T', 'R', 'H', 'I', 'P', 'C'],
   answers: [...new Set(WORDS.filter(word => canBuildWord(word, ['B', 'O', 'L', 'A', 'R', 'D', 'J', 'A'])))]
 };
 
