@@ -25,7 +25,12 @@ iframe{width:100%;height:100%;border:0;background:#fff}.meta{display:flex;gap:8p
 <div class="stage"><iframe id="gameFrame" title="Game eksternal untuk evaluasi" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen"></iframe></div>
 <p id="gameInfo">Crossword Labs: kandidat embed TTS. Periksa apakah puzzle berbahasa Indonesia benar-benar terbuka dan bisa dimainkan.</p>
 <p><a id="openExternal" href="https://crosswordlabs.com/embed/bahasa-indonesia-2132" target="_blank" rel="noopener noreferrer">Buka game langsung di tab baru ↗</a></p>
-<p><b>Catatan integrasi:</b> embed hanya menampilkan permainan. Skor belum otomatis masuk leaderboard V3. Itu membutuhkan API, postMessage yang didokumentasikan penyedia, atau callback resmi.</p>
+<section style="border:1px solid #526889;border-radius:12px;padding:12px;margin:14px 0;color:#e9efff">
+<h2 style="font-size:17px;margin:0 0 6px">Pemeriksaan pesan hasil Puzzel.org</h2>
+<p style="margin:0 0 8px">Jika aktivitas Puzzel milik kita dikonfigurasi untuk mengirim hasil ke halaman induk (fitur paket berbayar), pesan dari origin Puzzel akan terdeteksi di sini. Tidak ada data yang disimpan atau dikirim ke PostgreSQL.</p>
+<pre id="resultStatus" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#111a2d;padding:10px;border-radius:8px;color:#c9f7d5">Belum ada pesan hasil diterima.</pre>
+</section>
+<p><b>Catatan integrasi:</b> Puzzel.org mendokumentasikan webhook HTTPS dan postMessage ke halaman induk. Aktifkan secara eksplisit pada aktivitas Puzzel milik proyek. Listener lab ini hanya mendeteksi pesan dengan origin resmi dan frame yang tepat; belum menyimpan skor ke PostgreSQL. Crossword Labs dan Yuzool belum memiliki jalur skor V3 yang terverifikasi.</p>
 </main>
 <script>
 const games={
@@ -33,7 +38,17 @@ const games={
  puzzel:{url:"https://puzzel.org/en/crossword/embed?p=-N7G3WdPBEnNh4jW6-Q7",title:"Puzzel.org",info:"Embed contoh/demonstrasi penyedia, bukan puzzle Indonesia milik proyek. Perlu membuat atau memilih puzzle Indonesia sendiri."},
  wheel:{url:"https://www.yuzool.com/word-wheel/?embed=1",title:"Yuzool Word Wheel",info:"Kandidat Word Wheel. Bahasa Indonesia dan kecocokan rasio portrait belum terkonfirmasi."}
 };
-const frame=document.getElementById("gameFrame"),info=document.getElementById("gameInfo"),link=document.getElementById("openExternal");
+const frame=document.getElementById("gameFrame"),info=document.getElementById("gameInfo"),link=document.getElementById("openExternal"),resultStatus=document.getElementById("resultStatus");
+window.addEventListener("message",(event)=>{
+ if(event.origin!=="https://puzzel.org" || event.source!==frame.contentWindow) return;
+ const d=event.data;
+ if(!d || typeof d!=="object" || Array.isArray(d)) return;
+ const safe={receivedFrom:"https://puzzel.org",fields:Object.keys(d).slice(0,30)};
+ for(const k of ["activityKey","completed","score","percentage","progress","correctAnswers","totalQuestions"]){
+  if(d[k]!==undefined && ["string","number","boolean"].includes(typeof d[k])) safe[k]=d[k];
+ }
+ resultStatus.textContent="Pesan resmi diterima (hanya ditampilkan lokal; tidak disimpan):\\n"+JSON.stringify(safe,null,2);
+});
 function select(name){const g=games[name];frame.src=g.url;info.textContent=g.info;link.href=g.url;link.textContent="Buka "+g.title+" langsung di tab baru ↗";document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.game===name))}
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>select(b.dataset.game)));
 select("crossword");
