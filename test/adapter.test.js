@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-import { parseGameCommand, normalizePlayer, createEventDeduplicator, isAdminTokenValid } from '../src/comment-adapter.js';
+import { parseGameCommand, normalizePlayer, extractTikTokChat, createEventDeduplicator, isAdminTokenValid } from '../src/comment-adapter.js';
 import { GameEngine } from '../src/game-engine.js';
 
 function temporaryStateFile() {
@@ -50,6 +50,30 @@ test('wheel accepts only configured words', () => {
     assert.equal(game.submit('viewer', 'wheel', 'KATA').ok, false);
   } finally { tmp.cleanup(); }
 });
+test('modern TikTok chat payload is normalized from content and nested user fields', () => {
+  assert.deepEqual(extractTikTokChat({
+    id: 'chat-123',
+    content: '!tts kucing',
+    user: { displayId: 'viewer_one', nickname: 'Viewer One' }
+  }), {
+    username: 'viewer_one',
+    comment: '!tts kucing',
+    eventId: 'chat-123'
+  });
+});
+
+test('TikTok chat normalization keeps compatibility with older comment payloads', () => {
+  assert.deepEqual(extractTikTokChat({
+    msgId: 'legacy-123',
+    comment: '!wheel bola',
+    user: { uniqueId: 'viewer_two' }
+  }), {
+    username: 'viewer_two',
+    comment: '!wheel bola',
+    eventId: 'legacy-123'
+  });
+});
+
 test('provider event IDs are processed only once and cache is bounded', () => {
   const isNew = createEventDeduplicator({ limit: 2 });
   assert.equal(isNew('event-1'), true);
