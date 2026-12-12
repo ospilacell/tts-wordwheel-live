@@ -89,6 +89,16 @@ test('two clients synchronize, admin controls are protected, and saved scores su
   const port = await findFreePort();
   const url = `http://127.0.0.1:${port}`;
   let server = await startServer(port, stateFile);
+  const healthResponse = await fetch(`http://127.0.0.1:${port}/health`);
+  const health = await healthResponse.json();
+  assert.equal(health.ok, true);
+  assert.equal(health.liveConnected, false);
+  assert.deepEqual(health.tikTokDiagnostics, {
+    chatEventsReceived: 0,
+    recognizedCommands: 0,
+    acceptedAnswers: 0,
+    lastChatAt: null
+  });
   let admin;
   let viewer;
 
@@ -101,9 +111,11 @@ test('two clients synchronize, admin controls are protected, and saved scores su
 
   admin = connectClient(url, 'integration-test-secret');
   const adminInitialState = waitFor(admin.socket, 'game-state');
+  const initialDemoState = waitFor(admin.socket, 'demo-state');
   const adminAuth = waitFor(admin.socket, 'admin-auth-status');
   await admin.connected;
   const initialAdminState = await adminInitialState;
+  assert.equal((await initialDemoState).activity.length, 0);
   assert.equal((await adminAuth).authorized, true);
 
   viewer = connectClient(url, '');
@@ -114,31 +126,33 @@ test('two clients synchronize, admin controls are protected, and saved scores su
   assert.deepEqual(initialViewerState, initialAdminState);
   assert.equal((await viewerAuth).authorized, false);
 
-  const adminUpdatedState = waitFor(admin.socket, 'game-state', state =>
-    state.tts.some(question => question.id === 'tts-1' && question.solved));
-  const viewerUpdatedState = waitFor(viewer.socket, 'game-state', state =>
-    state.tts.some(question => question.id === 'tts-1' && question.solved));
+  const demoResult = waitFor(admin.socket, 'command-result', result => result.source === 'demo' && result.ok === true);
+  const demoSnapshot = waitFor(admin.socket, 'demo-state', snapshot => snapshot.activity.some(item => item.player === 'Alice'));
   admin.socket.emit('demo-comment', { username: 'Alice', comment: '!tts KUCING' });
-  const [adminState, viewerState] = await Promise.all([adminUpdatedState, viewerUpdatedState]);
-  assert.deepEqual(viewerState, adminState);
-  assert.equal(adminState.leaderboard.find(player => player.player === 'Alice')?.points, 10);
+  const result = await demoResult;
+  const demoAfterAnswer = await demoSnapshot;
+  assert.equal(demoAfterAnswer.activity[0].player, 'Alice');
+  assert.equal(demoAfterAnswer.leaderboard[0].points, 10);
+  assert.equal(result.source, 'demo');
+  await wait(150);
+  assert.deepEqual(initialAdminState, initialViewerState);
+  assert.equal(initialAdminState.leaderboard.some(player => player.player === 'Alice'), false);
 
   const denied = waitFor(viewer.socket, 'admin-error');
   viewer.socket.emit('demo-comment', { username: 'Mallory', comment: '!tts DINGIN' });
   const denial = await denied;
   assert.match(denial.message, /tidak valid/i);
-  assert.equal(adminState.tts.find(question => question.id === 'tts-2').solved, false);
+  assert.equal(initialAdminState.tts.find(question => question.id === 'tts-2').solved, false);
 
   const disconnected = waitFor(admin.socket, 'disconnect');
   await stopServer(server);
   await disconnected;
 
   const reconnected = waitFor(admin.socket, 'connect');
-  const restoredState = waitFor(admin.socket, 'game-state', state =>
-    state.tts.some(question => question.id === 'tts-1' && question.solved));
+  const restoredState = waitFor(admin.socket, 'game-state');
   server = await startServer(port, stateFile);
   await reconnected;
   const afterRestart = await restoredState;
-  assert.equal(afterRestart.leaderboard.find(player => player.player === 'Alice')?.points, 10);
-  assert.equal(afterRestart.tts.find(question => question.id === 'tts-1').solved, true);
+  assert.equal(afterRestart.leaderboard.some(player => player.player === 'Alice'), false);
+  assert.equal(afterRestart.tts.find(question => question.id === 'tts-1').solved, false);
 });

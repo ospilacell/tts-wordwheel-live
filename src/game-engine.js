@@ -12,14 +12,15 @@ const WHEEL = {
 };
 
 export class GameEngine {
-  constructor({ stateFile = process.env.GAME_STATE_FILE || './data/game-state.json' } = {}) {
+  constructor({ stateFile = process.env.GAME_STATE_FILE || './data/game-state.json', loadFromFile = true, persistToFile = true } = {}) {
     this.stateFile = stateFile;
+    this.persistToFile = persistToFile;
     this.ttsSolved = new Set();
     this.wheelSolved = new Set();
     this.scores = new Map();
     this.activity = [];
     this.activeGame = 'tts';
-    this.load();
+    if (loadFromFile) this.load();
   }
 
   load() {
@@ -41,6 +42,7 @@ export class GameEngine {
   }
 
   persist() {
+    if (!this.persistToFile) return;
     const directory = path.dirname(this.stateFile);
     fs.mkdirSync(directory, { recursive: true });
     const temporary = this.stateFile + '.tmp';
@@ -54,6 +56,43 @@ export class GameEngine {
     };
     fs.writeFileSync(temporary, JSON.stringify(state), { mode: 0o600 });
     fs.renameSync(temporary, this.stateFile);
+  }
+
+  exportState() {
+    return {
+      version: 1,
+      ttsSolved: [...this.ttsSolved],
+      wheelSolved: [...this.wheelSolved],
+      scores: Object.fromEntries(this.scores),
+      activity: this.activity.slice(0, 30),
+      activeGame: this.activeGame
+    };
+  }
+
+  restoreState(saved) {
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+      throw new Error('GAME_STATE_INVALID: stored game state is not an object.');
+    }
+    const scores = Object.entries(saved.scores || {});
+    if (!scores.every(([name, points]) => typeof name === 'string' && Number.isFinite(points) && points >= 0)) {
+      throw new Error('GAME_STATE_INVALID: stored leaderboard contains invalid values.');
+    }
+    this.ttsSolved = new Set((saved.ttsSolved || []).filter(id => TTS.some(q => q.id === id)));
+    this.wheelSolved = new Set((saved.wheelSolved || []).filter(word => WHEEL.answers.includes(word)));
+    this.scores = new Map(scores);
+    this.activity = Array.isArray(saved.activity) ? saved.activity.slice(0, 30) : [];
+    this.activeGame = ['tts', 'wheel'].includes(saved.activeGame) ? saved.activeGame : 'tts';
+    this.persist();
+  }
+
+  reset() {
+    this.ttsSolved.clear();
+    this.wheelSolved.clear();
+    this.scores.clear();
+    this.activity = [];
+    this.activeGame = 'tts';
+    this.persist();
+    return this.snapshot();
   }
 
   snapshot() {

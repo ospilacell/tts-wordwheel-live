@@ -15,9 +15,15 @@ Setel environment variable `ADMIN_TOKEN` pada hosting dengan nilai acak yang pan
 
 Jangan pernah menaruh token di source code, repository, URL, atau membagikannya ke publik. Jika token bocor, ganti di environment hosting dan restart layanan.
 
-## Persistensi skor
+## Persistensi data
 
-GameEngine menyimpan state ke `GAME_STATE_FILE` (default `./data/game-state.json`). Untuk mempertahankan skor setelah restart/redeploy, arahkan `GAME_STATE_FILE` ke direktori pada persistent storage yang dapat ditulis. Filesystem sementara atau direktori deployment yang diganti saat rilis tidak menjamin data bertahan. Uji restart dan redeploy pada hosting sebelum penggunaan nyata.
+**Direkomendasikan untuk hosting:** hubungkan database PostgreSQL melalui panel hosting. Aplikasi menggunakan `DATABASE_URL` untuk transaksi dan query biasa, serta `DATABASE_URL_UNPOOLED` untuk koneksi khusus `LISTEN/NOTIFY`. Koneksi langsung/unpooled diperlukan karena listener PostgreSQL memakai status sesi dan tidak kompatibel dengan transaction pooler. Enzonic menyediakan kedua variabel saat database ditautkan. Saat variabel ini tersedia, PostgreSQL menjadi sumber data utama; server memuat snapshot dari tabel `game_state` saat startup dan menyimpan perubahan skor serta permainan sebelum menyiarkan state baru. Tabel dibuat otomatis saat aplikasi mulai.
+
+Pada V3, PostgreSQL adalah satu-satunya sumber data utama. Jika tabel database belum memiliki singleton state, server membuat state awal yang bersih. Server tidak mengimpor `GAME_STATE_FILE` atau legacy JSON ke PostgreSQL, sehingga data Demo lama tidak dapat masuk kembali melalui proses startup.
+
+Jika `DATABASE_URL` tidak tersedia, aplikasi kembali menggunakan penyimpanan JSON lokal melalui `GAME_STATE_FILE` (default `./data/game-state.json`). Penyimpanan lokal hanya aman bila path tersebut berada pada persistent storage yang dapat ditulis. Filesystem sementara atau direktori deployment yang diganti saat rilis tidak menjamin data bertahan.
+
+Jangan pernah memasukkan nilai connection string atau kredensial database ke repository, source code, tangkapan layar publik, atau log.
 
 ## Deployment: Enzonic Node.js Hosting
 
@@ -28,24 +34,21 @@ Aplikasi ini adalah server Express yang membuka port HTTP dan koneksi Socket.IO.
 - Start command: `npm start`.
 - Port: gunakan nilai `PORT` yang disediakan Enzonic.
 - Health check: buka `/health`.
-- Environment variable wajib: `ADMIN_TOKEN`.
-- Environment variable persistensi: `GAME_STATE_FILE`, diarahkan ke path yang benar-benar writable dan persisten di server Enzonic.
+- Environment variable pengelola: `ADMIN_TOKEN`.
+- Environment variable database: `DATABASE_URL` dan `DATABASE_URL_UNPOOLED` (keduanya disediakan saat PostgreSQL Enzonic ditautkan; variabel kedua dipakai untuk listener langsung `LISTEN/NOTIFY`).
+- Fallback opsional: `GAME_STATE_FILE` untuk mode JSON lokal atau migrasi awal.
 
-Jika GitHub Sync tidak digunakan, unggah arsip branch `v3-hardening` melalui File Manager atau SFTP Enzonic. Pastikan `package.json` dan `server.js` berada langsung di root aplikasi, bukan di dalam folder proyek bersarang. Jalankan `npm install`, atur environment variable di panel, lalu jalankan `npm start`.
-
-Jangan menebak path persistent storage. Periksa path yang disediakan panel/file manager Enzonic, lalu masukkan path lengkap untuk `GAME_STATE_FILE`. Jangan memasukkan nilai `ADMIN_TOKEN` ke ZIP, GitHub, atau log. Setelah konfigurasi, lakukan uji restart dan redeploy sambil memastikan skor tetap ada. Jika direktori aplikasi tidak persisten, konfigurasi tersebut belum layak untuk menyimpan skor produksi.
-
-Periksa kebijakan uptime paket hosting yang digunakan. Paket gratis dapat memerlukan check-in berkala; untuk LIVE yang harus selalu aktif, pastikan layanan tidak berhenti ketika check-in terlewat.
+Setelah database ditautkan, pastikan `DATABASE_URL` tersedia di environment aplikasi dan lakukan uji startup, penyimpanan skor, restart, serta pemuatan kembali skor. Endpoint `/health` melaporkan mode persistensi yang sedang digunakan, status koneksi LIVE, username room yang tersambung, serta diagnostik komentar TikTok (`chatEventsReceived`, `recognizedCommands`, `acceptedAnswers`, `lastChatAt`). Nilai diagnostik dimulai dari nol setelah proses server baru dan bertambah hanya ketika event CHAT diterima di proses yang terhubung. Endpoint ini tidak menampilkan isi komentar atau identitas penonton. Data diagnostik adalah indikator observasi, bukan bukti bahwa komentar akan selalu diterima; validasi akhir tetap memakai komentar nyata dari akun penonton. Endpoint `/health` tidak menggantikan uji baca/tulis database.
 
 ## Koneksi dan pengujian
 
 - Socket.IO menyiapkan connection-state recovery untuk gangguan sementara; pemulihan bersifat best-effort.
 - Klien tetap menerima snapshot game terbaru saat tersambung.
-- `npm test` menjalankan pengujian Node bawaan, termasuk tes integrasi dua klien, autentikasi admin, sinkronisasi state, dan pemulihan snapshot setelah server restart.
-- GitHub Actions menjalankan tes pada push branch `main` dan `v3-hardening`, serta pull request ke `main`.
+- `npm test` menjalankan pengujian Node bawaan untuk game engine, adapter TikTok, autentikasi admin, penyimpanan PostgreSQL (mock pool), dan pemulihan state.
+- GitHub Actions menjalankan tes pada push branch pengembangan dan pull request ke `main`.
 
 ## Catatan operasional
 
-- Pertahankan branch `main` sebagai versi produksi sampai branch pengembangan lolos review dan uji hosting.
+- Pertahankan branch produksi dan V2 terpisah sampai branch pengembangan lolos review dan uji hosting.
 - Integrasi TikTok menggunakan library pihak ketiga tidak resmi; kompatibilitas dapat berubah. Jangan memasukkan password, cookie, atau kode login TikTok.
-- Sebelum penggunaan publik, lakukan uji dua perangkat, uji restart dengan persistent storage, dan tinjau keamanan serta pembatasan akses hosting.
+- Sebelum penggunaan publik, lakukan uji dua perangkat, uji restart dengan database nyata, dan tinjau keamanan serta pembatasan akses hosting.
