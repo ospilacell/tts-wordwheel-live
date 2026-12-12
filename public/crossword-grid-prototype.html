@@ -37,7 +37,7 @@ function makePuzzle(items){
   for(const p of out)for(let i=0;i<p.answer.length;i++)for(let j=0;j<item.answer.length;j++){
    if(p.answer[i]!==item.answer[j])continue;
    const dir=p.dir==="A"?"D":"A";
-   const r=dir==="D"?p.r-i:p.r+j, c=dir==="A"?p.c-i:p.c+j;
+   const r=dir==="D"?p.r-j:p.r+i, c=dir==="A"?p.c-j:p.c+i;
    if(can(item.answer,r,c,dir,false))opts.push({r,c,dir});
   }
   if(opts.length){const o=opts[Math.floor(Math.random()*opts.length)];put(item,o.r,o.c,o.dir)}
