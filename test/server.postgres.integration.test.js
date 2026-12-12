@@ -132,15 +132,15 @@ test('PostgreSQL-backed servers synchronize replicas, protect admin controls, an
   assert.equal((await viewerAuth).authorized, false);
 
   const demoResult = waitFor(admin.socket, 'command-result', result => result.source === 'demo' && result.ok === true);
-  admin.socket.emit('demo-comment', { username: 'Alice', comment: '!tts KUCING' });
+  admin.socket.emit('demo-comment', { username: 'Alice', comment: '!tts BUMI' });
   const result = await demoResult;
   assert.equal(result.source, 'demo');
   await wait(150);
-  assert.equal(initialState.tts.find(question => question.id === 'tts-1').solved, false);
+  assert.equal(initialState.tts.find(question => question.id === 'id-general-001').solved, false);
   assert.equal(initialState.leaderboard.some(player => player.player === 'Alice'), false);
 
   const deniedDemo = waitFor(viewer.socket, 'admin-error');
-  viewer.socket.emit('demo-comment', { username: 'Mallory', comment: '!tts DINGIN' });
+  viewer.socket.emit('demo-comment', { username: 'Mallory', comment: '!tts BUMI' });
   assert.match((await deniedDemo).message, /tidak valid/i);
 
   // Every privileged Socket.IO command must reject an unauthenticated viewer.
@@ -163,7 +163,7 @@ test('PostgreSQL-backed servers synchronize replicas, protect admin controls, an
   await reconnected;
   const afterRestart = await restoredState;
   assert.equal(afterRestart.leaderboard.some(player => player.player === 'Alice'), false);
-  assert.equal(afterRestart.tts.find(question => question.id === 'tts-1').solved, false);
+  assert.equal(afterRestart.tts.find(question => question.id === 'id-general-001').solved, false);
 });
 
 
@@ -208,13 +208,13 @@ test('a committed PostgreSQL update is broadcast to a client on another server r
     viewer.socket,
     'game-state',
     state => state.leaderboard.some(player => player.player === 'CrossReplica' && player.points === 30)
-      && state.tts.find(question => question.id === 'tts-1')?.solved === true
+      && state.tts.find(question => question.id === 'id-general-001')?.solved === true
   );
 
   await writer.transact(async current => ({
     state: {
       ...current,
-      ttsSolved: ['tts-1'],
+      ttsSolved: ['id-general-001'],
       scores: { ...current.scores, CrossReplica: 30 },
       activity: [{ player: 'CrossReplica', game: 'tts', answer: 'KUCING', points: 10, at: Date.now() }]
     },
@@ -223,5 +223,5 @@ test('a committed PostgreSQL update is broadcast to a client on another server r
 
   const received = await updatedState;
   assert.equal(received.leaderboard.find(player => player.player === 'CrossReplica')?.points, 30);
-  assert.equal(received.tts.find(question => question.id === 'tts-1')?.solved, true);
+  assert.equal(received.tts.find(question => question.id === 'id-general-001')?.solved, true);
 });
