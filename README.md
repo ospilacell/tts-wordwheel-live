@@ -79,3 +79,8 @@ Puzzel.org menyediakan Puzzle API untuk membuat aktivitas melalui kode (10 aktiv
 - Pertahankan branch produksi dan V2 terpisah sampai branch pengembangan lolos review dan uji hosting.
 - Integrasi TikTok menggunakan library pihak ketiga tidak resmi; kompatibilitas dapat berubah. Jangan memasukkan password, cookie, atau kode login TikTok.
 - Sebelum penggunaan publik, lakukan uji dua perangkat, uji restart dengan database nyata, dan tinjau keamanan serta pembatasan akses hosting.
+
+
+### Kamus awal Word Wheel Bahasa Indonesia
+
+File `docs/indonesian-wordwheel-dictionary-seed.json` menambahkan 183 kata unik untuk prototipe Word Wheel. Setiap entri memiliki ID stabil dan panjang kata; aturan awal membatasi kata 3–9 huruf. Ini adalah seed pengembangan, bukan kamus KBBI tervalidasi, bukan bank soal tak terbatas, dan belum tersambung ke game runtime atau PostgreSQL. Sebelum LIVE, lakukan validasi kosakata, moderasi kata, deduplikasi lintas level, serta uji pembentukan roda huruf dan jawaban.
