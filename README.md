@@ -84,3 +84,12 @@ Puzzel.org menyediakan Puzzle API untuk membuat aktivitas melalui kode (10 aktiv
 ### Kamus awal Word Wheel Bahasa Indonesia
 
 File `docs/indonesian-wordwheel-dictionary-seed.json` menambahkan 183 kata unik untuk prototipe Word Wheel. Setiap entri memiliki ID stabil dan panjang kata; aturan awal membatasi kata 3–9 huruf. Ini adalah seed pengembangan, bukan kamus KBBI tervalidasi, bukan bank soal tak terbatas, dan belum tersambung ke game runtime atau PostgreSQL. Sebelum LIVE, lakukan validasi kosakata, moderasi kata, deduplikasi lintas level, serta uji pembentukan roda huruf dan jawaban.
+
+
+### Prototipe permainan Indonesia lokal
+
+File `public/local-game-prototype.html` menambahkan prototipe yang dapat dimainkan menggunakan bank konten proyek:
+- TTS petunjuk: menampilkan petunjuk dan memeriksa jawaban dari 30 entri seed.
+- Word Wheel: mengacak huruf dari kata dalam kamus seed, memeriksa kata yang tersedia dan kecocokan huruf, serta memberi skor lokal.
+
+Buka `/local-game-prototype.html` pada deployment branch pengembangan. Ini prototipe front-end: skor hanya berada di memori browser, tidak tersimpan setelah reload, tidak dikirim ke server, dan tidak masuk leaderboard. TTS ini berupa permainan tebak jawaban berdasarkan petunjuk, belum berupa papan silang/grid TTS. Jangan promosikan sebagai integrasi LIVE atau sebagai bank soal tak terbatas. Tahap berikutnya: validasi kata/petunjuk, tes browser, desain grid TTS, API skor terautentikasi, dan persistensi PostgreSQL.
