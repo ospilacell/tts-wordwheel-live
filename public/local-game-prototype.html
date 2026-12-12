@@ -39,7 +39,7 @@ async function load(){
  }catch(e){$("clue").textContent="Gagal memuat bank konten: "+e.message;$("wheelFeedback").textContent="Periksa apakah berkas bank konten tersedia."}
 }
 function showClue(){if(!clues.length)return;ci=(ci+clues.length)%clues.length;$("clue").textContent=clues[ci].clue+" ("+clues[ci].answer.length+" huruf)";$("ttsAnswer").value="";$("ttsFeedback").textContent="";$("ttsAnswer").focus()}
-$("ttsCheck").onclick=()=>{if(!clues.length)return;const ok=norm($("ttsAnswer").value)===clues[ci].answer;if(ok){ts+=10;$("ttsScore").textContent="Skor: "+ts;$("ttsFeedback").textContent="Benar! +10 poin."}else $("ttsFeedback").textContent="Belum tepat. Coba lagi atau lanjut ke soal berikutnya."};
+$("ttsCheck").onclick=()=>{if(!clues.length)return;const ok=norm($("ttsAnswer").value)===clues[ci].answer;if(ok){if(answeredClues.has(clues[ci].id)){$("ttsFeedback").textContent="Soal ini sudah pernah diberi poin."}else{answeredClues.add(clues[ci].id);ts+=10;$("ttsScore").textContent="Skor: "+ts;$("ttsFeedback").textContent="Benar! +10 poin."}}else $("ttsFeedback").textContent="Belum tepat. Coba lagi atau lanjut ke soal berikutnya."};
 $("ttsNext").onclick=()=>{ci++;showClue()};
 function newWheel(){
  if(!words.length)return;
