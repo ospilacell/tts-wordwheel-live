@@ -18,17 +18,17 @@ function replaceStateDirectoryWithFile(tmp) {
 }
 
 test('adapter reads explicit TTS and wheel commands', () => {
-  assert.deepEqual(parseGameCommand('!tts kucing'), { game: 'tts', answer: 'KUCING' });
-  assert.deepEqual(parseGameCommand('!wheel bola'), { game: 'wheel', answer: 'BOLA' });
-  assert.equal(parseGameCommand('hello kucing'), null);
+  assert.deepEqual(parseGameCommand('!tts bumi'), { game: 'tts', answer: 'BUMI' });
+  assert.deepEqual(parseGameCommand('!wheel putih'), { game: 'wheel', answer: 'PUTIH' });
+  assert.equal(parseGameCommand('hello bumi'), null);
 });
 test('player names are normalized safely', () => assert.equal(normalizePlayer('@viewer'), 'viewer'));
 test('game engine awards once for a correct answer', () => {
   const tmp = temporaryStateFile();
   try {
     const game = new GameEngine({ stateFile: tmp.file });
-    assert.equal(game.submit('viewer', 'tts', 'KUCING').ok, true);
-    assert.equal(game.submit('viewer', 'tts', 'KUCING').ok, false);
+    assert.equal(game.submit('viewer', 'tts', 'BUMI').ok, true);
+    assert.equal(game.submit('viewer', 'tts', 'BUMI').ok, false);
     assert.equal(game.snapshot().leaderboard[0].points, 10);
   } finally { tmp.cleanup(); }
 });
@@ -36,28 +36,28 @@ test('game state and leaderboard survive engine restart', () => {
   const tmp = temporaryStateFile();
   try {
     const first = new GameEngine({ stateFile: tmp.file });
-    assert.equal(first.submit('viewer', 'wheel', 'BOLA').ok, true);
+    assert.equal(first.submit('viewer', 'wheel', 'PUTIH').ok, true);
     const restarted = new GameEngine({ stateFile: tmp.file });
     assert.equal(restarted.snapshot().leaderboard[0].points, 10);
-    assert.equal(restarted.submit('another', 'wheel', 'BOLA').ok, false);
+    assert.equal(restarted.submit('another', 'wheel', 'PUTIH').ok, false);
   } finally { tmp.cleanup(); }
 });
 test('wheel accepts only configured words', () => {
   const tmp = temporaryStateFile();
   try {
     const game = new GameEngine({ stateFile: tmp.file });
-    assert.equal(game.submit('viewer', 'wheel', 'BOLA').ok, true);
+    assert.equal(game.submit('viewer', 'wheel', 'PUTIH').ok, true);
     assert.equal(game.submit('viewer', 'wheel', 'KATA').ok, false);
   } finally { tmp.cleanup(); }
 });
 test('modern TikTok chat payload is normalized from content and nested user fields', () => {
   assert.deepEqual(extractTikTokChat({
     id: 'chat-123',
-    content: '!tts kucing',
+    content: '!tts bumi',
     user: { displayId: 'viewer_one', nickname: 'Viewer One' }
   }), {
     username: 'viewer_one',
-    comment: '!tts kucing',
+    comment: '!tts bumi',
     eventId: 'chat-123'
   });
 });
@@ -65,11 +65,11 @@ test('modern TikTok chat payload is normalized from content and nested user fiel
 test('TikTok chat normalization keeps compatibility with older comment payloads', () => {
   assert.deepEqual(extractTikTokChat({
     msgId: 'legacy-123',
-    comment: '!wheel bola',
+    comment: '!wheel putih',
     user: { uniqueId: 'viewer_two' }
   }), {
     username: 'viewer_two',
-    comment: '!wheel bola',
+    comment: '!wheel putih',
     eventId: 'legacy-123'
   });
 });
@@ -80,7 +80,7 @@ test('a modern TikTok chat answer reaches the game engine and awards the leaderb
     const game = new GameEngine({ stateFile: tmp.file });
     const chat = extractTikTokChat({
       id: 'live-answer-1',
-      content: '!tts kucing',
+      content: '!tts bumi',
       user: { displayId: 'live_viewer' }
     });
     const command = parseGameCommand(chat.comment);
@@ -113,11 +113,11 @@ test('failed persistence does not award points or mark an answer solved', () => 
     assert.equal(game.setActiveGame('wheel'), true);
     assert.equal(game.setActiveGame('tts'), true);
     replaceStateDirectoryWithFile(tmp);
-    const result = game.submit('viewer', 'tts', 'KUCING');
+    const result = game.submit('viewer', 'tts', 'BUMI');
     assert.equal(result.ok, false);
     assert.match(result.reason, /tidak dapat disimpan/i);
     assert.equal(game.snapshot().leaderboard.length, 0);
-    assert.equal(game.snapshot().tts.find(q => q.answer === 'KUCING').solved, false);
+    assert.equal(game.snapshot().tts.find(q => q.answer === 'BUMI').solved, false);
   } finally { tmp.cleanup(); }
 });
 
@@ -148,13 +148,13 @@ test('game state can be exported and restored without losing scores or solved an
   const tmp = temporaryStateFile();
   try {
     const first = new GameEngine({ stateFile: tmp.file });
-    assert.equal(first.submit('Alice', 'tts', 'KUCING').ok, true);
+    assert.equal(first.submit('Alice', 'tts', 'BUMI').ok, true);
     first.setActiveGame('wheel');
     const saved = first.exportState();
     const restarted = new GameEngine({ stateFile: path.join(tmp.dir, 'restored.json') });
     restarted.restoreState(saved);
     assert.equal(restarted.snapshot().leaderboard[0].points, 10);
-    assert.equal(restarted.snapshot().tts.find(q => q.id === 'tts-1').solved, true);
+    assert.equal(restarted.snapshot().tts.find(q => q.id === 'id-general-001').solved, true);
     assert.equal(restarted.snapshot().activeGame, 'wheel');
   } finally { tmp.cleanup(); }
 });
@@ -165,7 +165,7 @@ test('database-backed engine can recover without reading or writing the local JS
     const corrupt = '{ old local state is unreadable';
     fs.writeFileSync(tmp.file, corrupt);
     const game = new GameEngine({ stateFile: tmp.file, loadFromFile: false, persistToFile: false });
-    assert.equal(game.submit('viewer', 'tts', 'KUCING').ok, true);
+    assert.equal(game.submit('viewer', 'tts', 'BUMI').ok, true);
     assert.equal(game.snapshot().leaderboard[0].points, 10);
     assert.equal(fs.readFileSync(tmp.file, 'utf8'), corrupt);
   } finally { tmp.cleanup(); }
