@@ -64,6 +64,16 @@ Batasan yang diketahui:
 
 Jalankan branch pengembangan dan buka `/game-lab.html` untuk memeriksa setiap kandidat. Jangan gabungkan ke branch produksi sebelum URL embed, dukungan Bahasa Indonesia, tampilan HP, kebijakan penyedia, dan jalur integrasi skor diverifikasi.
 
+
+
+### Bukti integrasi Puzzel.org (12 Desember 2026)
+
+Dokumentasi resmi Puzzel.org menyatakan aktivitas dapat mengirim hasil melalui webhook HTTPS atau `postMessage` ke halaman yang menyematkannya. Kedua opsi ini memerlukan paket berbayar dan harus diaktifkan per aktivitas di menu Developer. Halaman `/game-lab.html` kini memiliki listener pengujian yang memeriksa `event.origin === https://puzzel.org` dan `event.source` harus iframe aktif; listener hanya menampilkan daftar field dan beberapa nilai skor/progres yang aman secara lokal, tanpa menyimpan atau meneruskan data. Rujukan: https://puzzel.org/en/developers/integrations
+
+Puzzel.org menyediakan Puzzle API untuk membuat aktivitas melalui kode (10 aktivitas/hari pada dokumentasi saat ini), tetapi memerlukan API key dan email akun. Bahasa URL tidak menerjemahkan konten: clue dan jawaban tetap harus disediakan dalam Bahasa Indonesia. Rujukan: https://puzzel.org/en/developers/puzzle-api
+
+**Keputusan kandidat:** Puzzel.org adalah jalur TTS paling layak untuk integrasi hasil V3 karena dokumentasi resmi webhook/postMessage sudah tersedia. Tetap belum siap produksi: butuh akun/paket dan API key pemilik, aktivitas TTS Indonesia yang dibuat, pengaturan Developer aktif, serta validasi skor di PostgreSQL. Yuzool Word Wheel tetap kandidat cadangan saja karena produknya daily nine-letter wheel dan tidak ada bukti Bahasa Indonesia atau callback skor pada dokumentasi yang diperiksa. Crossword Labs menyediakan iframe resmi, tetapi belum ditemukan dokumentasi hasil/skor terintegrasi.
+
 ## Catatan operasional
 
 - Pertahankan branch produksi dan V2 terpisah sampai branch pengembangan lolos review dan uji hosting.
