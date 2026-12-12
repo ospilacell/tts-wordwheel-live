@@ -93,3 +93,8 @@ File `public/local-game-prototype.html` menambahkan prototipe yang dapat dimaink
 - Word Wheel: mengacak huruf dari kata dalam kamus seed, memeriksa kata yang tersedia dan kecocokan huruf, serta memberi skor lokal.
 
 Buka `/local-game-prototype.html` pada deployment branch pengembangan. Ini prototipe front-end: skor hanya berada di memori browser, tidak tersimpan setelah reload, tidak dikirim ke server, dan tidak masuk leaderboard. TTS ini berupa permainan tebak jawaban berdasarkan petunjuk, belum berupa papan silang/grid TTS. Jangan promosikan sebagai integrasi LIVE atau sebagai bank soal tak terbatas. Tahap berikutnya: validasi kata/petunjuk, tes browser, desain grid TTS, API skor terautentikasi, dan persistensi PostgreSQL.
+
+
+### Tes otomatis konten game
+
+File `test/game-content.test.js` menambahkan pemeriksaan Node.js untuk validitas JSON bank TTS, ID soal unik, format jawaban, keunikan dan panjang kata Word Wheel, serta keberadaan mekanisme skor lokal prototipe. Jalankan dengan `npm test`. Hasil tes harus tetap diperiksa di CI sebelum PR siap digabung.
