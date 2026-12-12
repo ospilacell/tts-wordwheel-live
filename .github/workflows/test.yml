@@ -2,7 +2,7 @@ name: Node.js tests
 
 on:
   push:
-    branches: [main, v3-hardening, v3-postgres-persistence]
+    branches: [main, v3-hardening, v3-postgres-persistence, v3-game-embed-evaluation]
   pull_request:
     branches: [main, v3-hardening]
 

@@ -1,0 +1,73 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TTS Kotak Silang Indonesia — V3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#f5f7ff;font:15px system-ui}main{max-width:850px;margin:auto;padding:14px}h1{font-size:22px}.card{background:#121b30;border:1px solid #405477;border-radius:14px;padding:14px;margin:12px 0}.muted{color:#afbdd2;font-size:13px}.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.gridwrap{overflow:auto;max-width:100%;padding:4px}.grid{display:grid;gap:2px;width:max-content;margin:auto}.cell{width:29px;height:29px;background:#fff;position:relative}.cell.black{background:#18243b}.cell input{width:100%;height:100%;border:0;text-align:center;text-transform:uppercase;font-size:17px;font-weight:700;color:#101827;padding:0;background:transparent}.cell .n{position:absolute;top:0;left:2px;font-size:8px;color:#35425b;pointer-events:none}.clues{display:grid;grid-template-columns:1fr 1fr;gap:12px}.clues h3{margin:0 0 7px}.clue{display:block;width:100%;text-align:left;background:#253758;color:white;border:0;border-radius:7px;padding:8px;margin:5px 0}.clue.active{outline:2px solid #927cff;background:#3a3971}.btn{padding:11px 14px;border:0;border-radius:8px;background:#705ce6;color:white;font-weight:700;margin:4px 4px 4px 0}.status{min-height:22px;color:#a9efc9}.hide{display:none}@media(max-width:520px){.cell{width:24px;height:24px}.clues{grid-template-columns:1fr}}
+</style></head><body><main><h1>🧩 TTS Kotak Silang Bahasa Indonesia</h1><p class="muted">Generator grid eksperimental dari bank soal proyek. Skor tersimpan lokal di halaman ini, belum dikirim ke PostgreSQL atau LIVE.</p>
+<div class="card"><div id="summary">Menyiapkan teka-teki…</div><div class="gridwrap"><div id="grid" class="grid"></div></div><div><button class="btn" id="check">Periksa jawaban</button><button class="btn" id="reveal">Tampilkan jawaban</button><button class="btn" id="next">Teka-teki baru</button></div><div id="status" class="status" aria-live="polite"></div></div>
+<div class="card"><div class="clues"><div><h3>Mendatar</h3><div id="across"></div></div><div><h3>Menurun</h3><div id="down"></div></div></div></div>
+<script>
+let entries=[],placed=[],grid=[],active=null,solved=false;
+const $=id=>document.getElementById(id);
+const shuffle=a=>[...a].sort(()=>Math.random()-.5);
+function makePuzzle(items){
+ const chosen=shuffle(items).slice(0,Math.min(12,items.length)).sort((a,b)=>b.answer.length-a.answer.length);
+ const size=23, mid=Math.floor(size/2), cells=new Map(), out=[];
+ const key=(r,c)=>r+","+c, get=(r,c)=>cells.get(key(r,c));
+ function can(word,r,c,dir,first){
+  const dr=dir==="D"?1:0,dc=dir==="A"?1:0;
+  if(r<0||c<0||r+dr*(word.length-1)>=size||c+dc*(word.length-1)>=size)return false;
+  if(get(r-dr,c-dc)||get(r+dr*word.length,c+dc*word.length))return false;
+  let crosses=0;
+  for(let i=0;i<word.length;i++){
+   const rr=r+dr*i,cc=c+dc*i,v=get(rr,cc);
+   if(v&&v.ch!==word[i])return false;
+   if(v){if(dir==="A"?(get(rr-1,cc)||get(rr+1,cc)):(get(rr,cc-1)||get(rr,cc+1)))return false;crosses++}
+   else if(dir==="A"?(get(rr-1,cc)||get(rr+1,cc)):(get(rr,cc-1)||get(rr,cc+1)))return false;
+  }
+  return first||crosses>0;
+ }
+ function put(item,r,c,dir){
+  const dr=dir==="D"?1:0,dc=dir==="A"?1:0;
+  for(let i=0;i<item.answer.length;i++){const rr=r+dr*i,cc=c+dc*i;cells.set(key(rr,cc),{ch:item.answer[i],r:rr,c:cc})}
+  out.push({...item,r,c,dir});
+ }
+ if(!chosen.length)return {cells,out,size};
+ put(chosen.shift(),mid,mid-5,"A");
+ for(const item of chosen){
+  let opts=[];
+  for(const p of out)for(let i=0;i<p.answer.length;i++)for(let j=0;j<item.answer.length;j++){
+   if(p.answer[i]!==item.answer[j])continue;
+   const dir=p.dir==="A"?"D":"A";
+   const r=dir==="D"?p.r-j:p.r+i, c=dir==="A"?p.c-j:p.c+i;
+   if(can(item.answer,r,c,dir,false))opts.push({r,c,dir});
+  }
+  if(opts.length){const o=opts[Math.floor(Math.random()*opts.length)];put(item,o.r,o.c,o.dir)}
+ }
+ return {cells,out,size};
+}
+function draw(){
+ const {cells,out,size}=makePuzzle(entries);grid=[...cells.values()];placed=out;solved=false;
+ if(!placed.length){$("status").textContent="Bank soal belum tersedia.";return}
+ let minR=Math.min(...grid.map(x=>x.r)),maxR=Math.max(...grid.map(x=>x.r)),minC=Math.min(...grid.map(x=>x.c)),maxC=Math.max(...grid.map(x=>x.c));
+ const h=maxR-minR+1,w=maxC-minC+1, numbers=new Map();
+ placed.forEach((p,i)=>numbers.set(p.r+","+p.c,i+1));
+ $("grid").style.gridTemplateColumns="repeat("+w+",29px)";
+ $("grid").innerHTML="";
+ for(let r=minR;r<=maxR;r++)for(let c=minC;c<=maxC;c++){
+  const v=cells.get(r+","+c),el=document.createElement("div");el.className="cell"+(v?"":" black");
+  if(v){const n=numbers.get(r+","+c);if(n){const num=document.createElement("span");num.className="n";num.textContent=n;el.append(num)}
+   const inp=document.createElement("input");inp.maxLength=1;inp.autocomplete="off";inp.dataset.r=r;inp.dataset.c=c;inp.setAttribute("aria-label","Baris "+r+" kolom "+c);el.append(inp)}
+  $("grid").append(el);
+ }
+ for(const dir of ["A","D"]){const box=$(dir==="A"?"across":"down");box.innerHTML="";placed.filter(p=>p.dir===dir).forEach((p)=>{
+  const b=document.createElement("button");b.className="clue";b.textContent=numbers.get(p.r+","+p.c)+". "+p.clue+" ("+p.answer.length+" huruf)";
+  b.onclick=()=>select(p,b);box.append(b);
+ })}
+ $("summary").textContent=placed.length+" kata terpasang pada grid | "+w+" kolom × "+h+" baris";
+ $("status").textContent="Pilih petunjuk, lalu isi kotak huruf.";
+}
+function select(p,btn){active=p;document.querySelectorAll(".clue").forEach(x=>x.classList.remove("active"));btn.classList.add("active");const dr=p.dir==="D"?1:0,dc=p.dir==="A"?1:0;const cells=[...$("grid").querySelectorAll("input")];cells.forEach(x=>x.classList.remove("selected"));const first=cells.find(x=>+x.dataset.r===p.r&&+x.dataset.c===p.c);if(first)first.focus();for(let i=0;i<p.answer.length;i++){const x=cells.find(x=>+x.dataset.r===p.r+dr*i&&+x.dataset.c===p.c+dc*i);if(x)x.style.background="#e7ddff"}}
+$("check").onclick=()=>{let good=0;for(const p of placed){const dr=p.dir==="D"?1:0,dc=p.dir==="A"?1:0;let ans="";for(let i=0;i<p.answer.length;i++){const x=$("grid").querySelector('input[data-r="'+(p.r+dr*i)+'"][data-c="'+(p.c+dc*i)+'"]');ans+=x?.value.toUpperCase()||""}if(ans===p.answer)good++}if(good===placed.length){$("status").textContent="Hebat! Semua jawaban benar. Skor lokal: "+(good*10)+" poin."}else $("status").textContent=good+" dari "+placed.length+" kata benar. Periksa kembali."};
+$("reveal").onclick=()=>{for(const p of placed){const dr=p.dir==="D"?1:0,dc=p.dir==="A"?1:0;for(let i=0;i<p.answer.length;i++){const x=$("grid").querySelector('input[data-r="'+(p.r+dr*i)+'"][data-c="'+(p.c+dc*i)+'"]');if(x)x.value=p.answer[i]}}};
+$("next").onclick=draw;
+fetch("/docs/indonesian-crossword-bank-seed.json").then(r=>{if(!r.ok)throw Error("Bank soal tidak ditemukan");return r.json()}).then(d=>{entries=d.entries;draw()}).catch(e=>$("status").textContent=e.message);
+</script></div></main></body></html>

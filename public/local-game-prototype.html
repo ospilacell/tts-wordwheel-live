@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipe Game Indonesia — V3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#f3f5ff;font:15px system-ui,sans-serif}main{max-width:760px;margin:auto;padding:16px}h1{font-size:22px}p{color:#bdc9dc;line-height:1.5}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tabs button,button{border:0;border-radius:9px;padding:11px 14px;background:#35486c;color:#fff;font-weight:650}.tabs .on{background:#705ce6}.panel{border:1px solid #405477;border-radius:15px;padding:16px;background:#121b30}.hide{display:none}.muted{color:#aab9d0;font-size:13px}.clue{font-size:20px;line-height:1.4;margin:16px 0}.answer{width:100%;padding:13px;border:1px solid #617394;border-radius:9px;font-size:18px;background:#0b1020;color:white}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.stat{display:inline-block;padding:6px 10px;border-radius:20px;background:#26395b;margin:4px 4px 4px 0}.letters{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:20px 0}.letter{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;background:#705ce6;font-size:20px;font-weight:800}.notice{padding:10px;border:1px solid #8b7440;border-radius:10px;background:#302817;color:#ffe3a3;margin-bottom:12px}button:disabled{opacity:.4}
+</style></head><body><main>
+<h1>🎮 Prototipe Game Bahasa Indonesia</h1>
+<div class="notice">Mode pengembangan lokal. Skor hanya tersimpan sementara di halaman ini; belum dikirim ke PostgreSQL atau leaderboard LIVE.</div>
+<div class="tabs"><button class="on" data-tab="tts">TTS Petunjuk</button><button data-tab="wheel">Word Wheel</button></div>
+<section id="tts" class="panel">
+<div class="muted">TTS berbasis petunjuk dari bank soal proyek</div>
+<div><span class="stat" id="ttsCount">Memuat bank soal…</span><span class="stat" id="ttsScore">Skor: 0</span></div>
+<div class="clue" id="clue">Memuat soal…</div>
+<input class="answer" id="ttsAnswer" autocomplete="off" placeholder="Ketik jawaban">
+<div class="row"><button id="ttsCheck">Periksa jawaban</button><button id="ttsNext">Soal berikutnya</button></div>
+<p id="ttsFeedback" aria-live="polite"></p>
+</section>
+<section id="wheel" class="panel hide">
+<div class="muted">Susun kata dari huruf yang tersedia</div>
+<div><span class="stat" id="wheelCount">Memuat kamus…</span><span class="stat" id="wheelScore">Skor: 0</span></div>
+<div class="letters" id="letters"></div>
+<input class="answer" id="wheelAnswer" autocomplete="off" placeholder="Masukkan kata">
+<div class="row"><button id="wheelCheck">Periksa kata</button><button id="wheelNew">Roda huruf baru</button></div>
+<p id="wheelFeedback" aria-live="polite"></p>
+</section>
+<p class="muted">Konten awal buatan proyek: 30 petunjuk TTS dan kamus Word Wheel pengembangan. Belum tervalidasi penuh terhadap KBBI.</p>
+</main>
+<script>
+let clues=[],words=[],ci=0,ts=0,ws=0,used=new Set(),answeredClues=new Set(),wheelLetters="";
+const $=id=>document.getElementById(id);
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");
+async function load(){
+ try{
+  const [a,b]=await Promise.all([fetch("/docs/indonesian-crossword-bank-seed.json"),fetch("/docs/indonesian-wordwheel-dictionary-seed.json")]);
+  if(!a.ok||!b.ok)throw Error("Bank konten tidak dapat dimuat");
+  clues=(await a.json()).entries;words=(await b.json()).words.map(x=>x.word);
+  $("ttsCount").textContent=clues.length+" petunjuk tersedia";$("wheelCount").textContent=words.length+" kata dalam kamus";
+  showClue();newWheel();
+ }catch(e){$("clue").textContent="Gagal memuat bank konten: "+e.message;$("wheelFeedback").textContent="Periksa apakah berkas bank konten tersedia."}
+}
+function showClue(){if(!clues.length)return;ci=(ci+clues.length)%clues.length;$("clue").textContent=clues[ci].clue+" ("+clues[ci].answer.length+" huruf)";$("ttsAnswer").value="";$("ttsFeedback").textContent="";$("ttsAnswer").focus()}
+$("ttsCheck").onclick=()=>{if(!clues.length)return;const ok=norm($("ttsAnswer").value)===clues[ci].answer;if(ok){if(answeredClues.has(clues[ci].id)){$("ttsFeedback").textContent="Soal ini sudah pernah diberi poin."}else{answeredClues.add(clues[ci].id);ts+=10;$("ttsScore").textContent="Skor: "+ts;$("ttsFeedback").textContent="Benar! +10 poin."}}else $("ttsFeedback").textContent="Belum tepat. Coba lagi atau lanjut ke soal berikutnya."};
+$("ttsNext").onclick=()=>{ci++;showClue()};
+function newWheel(){
+ if(!words.length)return;
+ let candidates=words.filter(w=>w.length>=5&&w.length<=9);
+ const target=candidates[Math.floor(Math.random()*candidates.length)];
+ wheelLetters=target.split("").sort(()=>Math.random()-.5).join("");
+ $("letters").innerHTML=[...wheelLetters].map(c=>'<span class="letter">'+c+'</span>').join("");
+ $("wheelAnswer").value="";$("wheelFeedback").textContent="";used.clear();
+}
+function canBuild(answer,letters){const pool=[...letters];for(const c of answer){const i=pool.indexOf(c);if(i<0)return false;pool.splice(i,1)}return true}
+$("wheelCheck").onclick=()=>{
+ const w=norm($("wheelAnswer").value);
+ if(w.length<3){$("wheelFeedback").textContent="Kata minimal 3 huruf.";return}
+ if(!words.includes(w)){$("wheelFeedback").textContent="Kata belum ada dalam kamus prototipe.";return}
+ if(!canBuild(w,wheelLetters)){$("wheelFeedback").textContent="Huruf tidak sesuai dengan roda.";return}
+ if(used.has(w)){$("wheelFeedback").textContent="Kata ini sudah ditemukan.";return}
+ used.add(w);ws+=w.length;$("wheelScore").textContent="Skor: "+ws;$("wheelFeedback").textContent="Kata diterima! +"+w.length+" poin.";
+};
+$("wheelNew").onclick=newWheel;
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x===b));$("tts").classList.toggle("hide",b.dataset.tab!=="tts");$("wheel").classList.toggle("hide",b.dataset.tab!=="wheel")});
+$("ttsAnswer").addEventListener("keydown",e=>{if(e.key==="Enter")$("ttsCheck").click()});
+$("wheelAnswer").addEventListener("keydown",e=>{if(e.key==="Enter")$("wheelCheck").click()});
+load();
+</script></body></html>

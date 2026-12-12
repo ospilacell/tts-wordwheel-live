@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "language": "id",
+  "title": "Bank Soal TTS Indonesia — Seed V3",
+  "status": "runtime_integrated_development_only",
+  "note": "30 entri awal buatan proyek; sudah dibaca GameEngine pada branch pengembangan. Belum divalidasi KBBI, bukan bank soal tak terbatas, dan belum diverifikasi pada deployment produksi.",
+  "entries": [
+    {
+      "id": "id-general-001",
+      "answer": "BUMI",
+      "clue": "Planet tempat manusia tinggal.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-002",
+      "answer": "AIR",
+      "clue": "Cairan bening yang dibutuhkan makhluk hidup.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-003",
+      "answer": "API",
+      "clue": "Sumber panas dan cahaya dari pembakaran.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-004",
+      "answer": "PADI",
+      "clue": "Tanaman penghasil beras.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-005",
+      "answer": "NASI",
+      "clue": "Makanan pokok dari beras yang dimasak.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-006",
+      "answer": "GARAM",
+      "clue": "Bumbu dapur dengan rasa asin.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-007",
+      "answer": "GULA",
+      "clue": "Bahan pemanis yang umum digunakan.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-008",
+      "answer": "HUJAN",
+      "clue": "Air yang turun dari awan.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-009",
+      "answer": "AWAN",
+      "clue": "Kumpulan titik air atau kristal es di langit.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-010",
+      "answer": "ANGIN",
+      "clue": "Udara yang bergerak.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-011",
+      "answer": "LAUT",
+      "clue": "Perairan asin yang sangat luas.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-012",
+      "answer": "SUNGAI",
+      "clue": "Aliran air alami menuju danau atau laut.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-013",
+      "answer": "GUNUNG",
+      "clue": "Bentuk permukaan bumi yang menjulang tinggi.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-014",
+      "answer": "HUTAN",
+      "clue": "Kawasan luas yang dipenuhi pepohonan.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-015",
+      "answer": "DAUN",
+      "clue": "Bagian tumbuhan yang umumnya berwarna hijau.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-016",
+      "answer": "AKAR",
+      "clue": "Bagian tumbuhan yang menyerap air dari tanah.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-017",
+      "answer": "BUNGA",
+      "clue": "Bagian tumbuhan yang sering memiliki warna menarik.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-018",
+      "answer": "BUAH",
+      "clue": "Bagian tumbuhan yang sering dimakan dan mengandung biji.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-019",
+      "answer": "KERTAS",
+      "clue": "Bahan tipis untuk menulis atau mencetak.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-020",
+      "answer": "PENSIL",
+      "clue": "Alat tulis yang isi hitamnya dapat dihapus.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-021",
+      "answer": "BUKU",
+      "clue": "Kumpulan halaman yang dijilid.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-022",
+      "answer": "MEJA",
+      "clue": "Perabot berkaki dengan permukaan datar.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-023",
+      "answer": "KURSI",
+      "clue": "Tempat duduk yang biasanya memiliki sandaran.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-024",
+      "answer": "PINTU",
+      "clue": "Bagian bangunan untuk keluar dan masuk.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-025",
+      "answer": "JENDELA",
+      "clue": "Bukaan pada dinding untuk cahaya dan udara.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-026",
+      "answer": "SEPEDA",
+      "clue": "Kendaraan roda dua yang dikayuh.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-027",
+      "answer": "KERETA",
+      "clue": "Kendaraan panjang yang berjalan di atas rel.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-028",
+      "answer": "PASAR",
+      "clue": "Tempat bertemunya penjual dan pembeli.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-029",
+      "answer": "DOKTER",
+      "clue": "Tenaga kesehatan yang memeriksa dan merawat pasien.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    },
+    {
+      "id": "id-general-030",
+      "answer": "GURU",
+      "clue": "Orang yang mengajar dan membimbing murid.",
+      "category": "pengetahuan-umum",
+      "difficulty": "mudah"
+    }
+  ]
+}

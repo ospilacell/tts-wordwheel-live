@@ -1,0 +1,930 @@
+{
+  "schemaVersion": 1,
+  "language": "id",
+  "title": "Kamus kandidat Word Wheel Indonesia",
+  "status": "runtime_integrated_development_only",
+  "rules": {
+    "minimumLetters": 3,
+    "maximumLetters": 9,
+    "normalize": "uppercase A-Z",
+    "excludeDuplicates": true
+  },
+  "note": "Daftar awal kata umum yang dibaca GameEngine pada branch pengembangan. Perlu validasi KBBI, filter kata tidak pantas, perluasan variasi huruf, dan pengujian permainan sebelum LIVE.",
+  "words": [
+    {
+      "id": "id-word-001",
+      "word": "AIR",
+      "letters": 3
+    },
+    {
+      "id": "id-word-002",
+      "word": "API",
+      "letters": 3
+    },
+    {
+      "id": "id-word-003",
+      "word": "BUMI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-004",
+      "word": "BUKU",
+      "letters": 4
+    },
+    {
+      "id": "id-word-005",
+      "word": "MEJA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-006",
+      "word": "KURSI",
+      "letters": 5
+    },
+    {
+      "id": "id-word-007",
+      "word": "PADI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-008",
+      "word": "NASI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-009",
+      "word": "SAPI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-010",
+      "word": "IKAN",
+      "letters": 4
+    },
+    {
+      "id": "id-word-011",
+      "word": "AYAM",
+      "letters": 4
+    },
+    {
+      "id": "id-word-012",
+      "word": "KOTA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-013",
+      "word": "DESA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-014",
+      "word": "RUMAH",
+      "letters": 5
+    },
+    {
+      "id": "id-word-015",
+      "word": "POHON",
+      "letters": 5
+    },
+    {
+      "id": "id-word-016",
+      "word": "DAUN",
+      "letters": 4
+    },
+    {
+      "id": "id-word-017",
+      "word": "AKAR",
+      "letters": 4
+    },
+    {
+      "id": "id-word-018",
+      "word": "BUNGA",
+      "letters": 5
+    },
+    {
+      "id": "id-word-019",
+      "word": "BUAH",
+      "letters": 4
+    },
+    {
+      "id": "id-word-020",
+      "word": "BATU",
+      "letters": 4
+    },
+    {
+      "id": "id-word-021",
+      "word": "PASIR",
+      "letters": 5
+    },
+    {
+      "id": "id-word-022",
+      "word": "LAUT",
+      "letters": 4
+    },
+    {
+      "id": "id-word-023",
+      "word": "DANAU",
+      "letters": 5
+    },
+    {
+      "id": "id-word-024",
+      "word": "SUNGAI",
+      "letters": 6
+    },
+    {
+      "id": "id-word-025",
+      "word": "HUJAN",
+      "letters": 5
+    },
+    {
+      "id": "id-word-026",
+      "word": "AWAN",
+      "letters": 4
+    },
+    {
+      "id": "id-word-027",
+      "word": "ANGIN",
+      "letters": 5
+    },
+    {
+      "id": "id-word-028",
+      "word": "PANAS",
+      "letters": 5
+    },
+    {
+      "id": "id-word-029",
+      "word": "DINGIN",
+      "letters": 6
+    },
+    {
+      "id": "id-word-030",
+      "word": "PAGI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-031",
+      "word": "SIANG",
+      "letters": 5
+    },
+    {
+      "id": "id-word-032",
+      "word": "MALAM",
+      "letters": 5
+    },
+    {
+      "id": "id-word-033",
+      "word": "SENJA",
+      "letters": 5
+    },
+    {
+      "id": "id-word-034",
+      "word": "PINTU",
+      "letters": 5
+    },
+    {
+      "id": "id-word-035",
+      "word": "KUNCI",
+      "letters": 5
+    },
+    {
+      "id": "id-word-036",
+      "word": "KACA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-037",
+      "word": "KAIN",
+      "letters": 4
+    },
+    {
+      "id": "id-word-038",
+      "word": "BAJU",
+      "letters": 4
+    },
+    {
+      "id": "id-word-039",
+      "word": "CELANA",
+      "letters": 6
+    },
+    {
+      "id": "id-word-040",
+      "word": "SEPATU",
+      "letters": 6
+    },
+    {
+      "id": "id-word-041",
+      "word": "TOPI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-042",
+      "word": "TAS",
+      "letters": 3
+    },
+    {
+      "id": "id-word-043",
+      "word": "PENA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-044",
+      "word": "PENSIL",
+      "letters": 6
+    },
+    {
+      "id": "id-word-045",
+      "word": "PAPAN",
+      "letters": 5
+    },
+    {
+      "id": "id-word-046",
+      "word": "KERTAS",
+      "letters": 6
+    },
+    {
+      "id": "id-word-047",
+      "word": "GAMBAR",
+      "letters": 6
+    },
+    {
+      "id": "id-word-048",
+      "word": "WARNA",
+      "letters": 5
+    },
+    {
+      "id": "id-word-049",
+      "word": "MERAH",
+      "letters": 5
+    },
+    {
+      "id": "id-word-050",
+      "word": "HIJAU",
+      "letters": 5
+    },
+    {
+      "id": "id-word-051",
+      "word": "BIRU",
+      "letters": 4
+    },
+    {
+      "id": "id-word-052",
+      "word": "KUNING",
+      "letters": 6
+    },
+    {
+      "id": "id-word-053",
+      "word": "PUTIH",
+      "letters": 5
+    },
+    {
+      "id": "id-word-054",
+      "word": "HITAM",
+      "letters": 5
+    },
+    {
+      "id": "id-word-055",
+      "word": "MANIS",
+      "letters": 5
+    },
+    {
+      "id": "id-word-056",
+      "word": "ASIN",
+      "letters": 4
+    },
+    {
+      "id": "id-word-057",
+      "word": "PAHIT",
+      "letters": 5
+    },
+    {
+      "id": "id-word-058",
+      "word": "PEDAS",
+      "letters": 5
+    },
+    {
+      "id": "id-word-059",
+      "word": "GARAM",
+      "letters": 5
+    },
+    {
+      "id": "id-word-060",
+      "word": "GULA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-061",
+      "word": "MADU",
+      "letters": 4
+    },
+    {
+      "id": "id-word-062",
+      "word": "SUSU",
+      "letters": 4
+    },
+    {
+      "id": "id-word-063",
+      "word": "ROTI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-064",
+      "word": "TELUR",
+      "letters": 5
+    },
+    {
+      "id": "id-word-065",
+      "word": "PASAR",
+      "letters": 5
+    },
+    {
+      "id": "id-word-066",
+      "word": "TOKO",
+      "letters": 4
+    },
+    {
+      "id": "id-word-067",
+      "word": "HARGA",
+      "letters": 5
+    },
+    {
+      "id": "id-word-068",
+      "word": "UANG",
+      "letters": 4
+    },
+    {
+      "id": "id-word-069",
+      "word": "KOIN",
+      "letters": 4
+    },
+    {
+      "id": "id-word-070",
+      "word": "BANK",
+      "letters": 4
+    },
+    {
+      "id": "id-word-071",
+      "word": "KERETA",
+      "letters": 6
+    },
+    {
+      "id": "id-word-072",
+      "word": "MOBIL",
+      "letters": 5
+    },
+    {
+      "id": "id-word-073",
+      "word": "MOTOR",
+      "letters": 5
+    },
+    {
+      "id": "id-word-074",
+      "word": "SEPEDA",
+      "letters": 6
+    },
+    {
+      "id": "id-word-075",
+      "word": "JALAN",
+      "letters": 5
+    },
+    {
+      "id": "id-word-076",
+      "word": "JEMBATAN",
+      "letters": 8
+    },
+    {
+      "id": "id-word-077",
+      "word": "BANDARA",
+      "letters": 7
+    },
+    {
+      "id": "id-word-078",
+      "word": "PELABUHAN",
+      "letters": 9
+    },
+    {
+      "id": "id-word-079",
+      "word": "KAPAL",
+      "letters": 5
+    },
+    {
+      "id": "id-word-080",
+      "word": "PESAWAT",
+      "letters": 7
+    },
+    {
+      "id": "id-word-081",
+      "word": "DOKTER",
+      "letters": 6
+    },
+    {
+      "id": "id-word-082",
+      "word": "GURU",
+      "letters": 4
+    },
+    {
+      "id": "id-word-083",
+      "word": "SISWA",
+      "letters": 5
+    },
+    {
+      "id": "id-word-084",
+      "word": "BIDAN",
+      "letters": 5
+    },
+    {
+      "id": "id-word-085",
+      "word": "PETANI",
+      "letters": 6
+    },
+    {
+      "id": "id-word-086",
+      "word": "NELAYAN",
+      "letters": 7
+    },
+    {
+      "id": "id-word-087",
+      "word": "KOKI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-088",
+      "word": "HAKIM",
+      "letters": 5
+    },
+    {
+      "id": "id-word-089",
+      "word": "POLISI",
+      "letters": 6
+    },
+    {
+      "id": "id-word-090",
+      "word": "TENTARA",
+      "letters": 7
+    },
+    {
+      "id": "id-word-091",
+      "word": "PENARI",
+      "letters": 6
+    },
+    {
+      "id": "id-word-092",
+      "word": "PENULIS",
+      "letters": 7
+    },
+    {
+      "id": "id-word-093",
+      "word": "PENYANYI",
+      "letters": 8
+    },
+    {
+      "id": "id-word-094",
+      "word": "MUSIK",
+      "letters": 5
+    },
+    {
+      "id": "id-word-095",
+      "word": "LAGU",
+      "letters": 4
+    },
+    {
+      "id": "id-word-096",
+      "word": "TARI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-097",
+      "word": "DRAMA",
+      "letters": 5
+    },
+    {
+      "id": "id-word-098",
+      "word": "FILM",
+      "letters": 4
+    },
+    {
+      "id": "id-word-099",
+      "word": "BOLA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-100",
+      "word": "RAGA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-101",
+      "word": "LARI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-102",
+      "word": "RENANG",
+      "letters": 6
+    },
+    {
+      "id": "id-word-103",
+      "word": "BULU",
+      "letters": 4
+    },
+    {
+      "id": "id-word-104",
+      "word": "TANGKIS",
+      "letters": 7
+    },
+    {
+      "id": "id-word-105",
+      "word": "TENIS",
+      "letters": 5
+    },
+    {
+      "id": "id-word-106",
+      "word": "CATUR",
+      "letters": 5
+    },
+    {
+      "id": "id-word-107",
+      "word": "LAYANG",
+      "letters": 6
+    },
+    {
+      "id": "id-word-108",
+      "word": "KOMPUTER",
+      "letters": 8
+    },
+    {
+      "id": "id-word-109",
+      "word": "RADIO",
+      "letters": 5
+    },
+    {
+      "id": "id-word-110",
+      "word": "LAMPU",
+      "letters": 5
+    },
+    {
+      "id": "id-word-111",
+      "word": "LISTRIK",
+      "letters": 7
+    },
+    {
+      "id": "id-word-112",
+      "word": "BATERAI",
+      "letters": 7
+    },
+    {
+      "id": "id-word-113",
+      "word": "JAM",
+      "letters": 3
+    },
+    {
+      "id": "id-word-114",
+      "word": "WAKTU",
+      "letters": 5
+    },
+    {
+      "id": "id-word-115",
+      "word": "HARI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-116",
+      "word": "PEKAN",
+      "letters": 5
+    },
+    {
+      "id": "id-word-117",
+      "word": "BULAN",
+      "letters": 5
+    },
+    {
+      "id": "id-word-118",
+      "word": "TAHUN",
+      "letters": 5
+    },
+    {
+      "id": "id-word-119",
+      "word": "DETIK",
+      "letters": 5
+    },
+    {
+      "id": "id-word-120",
+      "word": "MENIT",
+      "letters": 5
+    },
+    {
+      "id": "id-word-121",
+      "word": "JAMUR",
+      "letters": 5
+    },
+    {
+      "id": "id-word-122",
+      "word": "KACANG",
+      "letters": 6
+    },
+    {
+      "id": "id-word-123",
+      "word": "JAGUNG",
+      "letters": 6
+    },
+    {
+      "id": "id-word-124",
+      "word": "KELAPA",
+      "letters": 6
+    },
+    {
+      "id": "id-word-125",
+      "word": "PISANG",
+      "letters": 6
+    },
+    {
+      "id": "id-word-126",
+      "word": "MANGGA",
+      "letters": 6
+    },
+    {
+      "id": "id-word-127",
+      "word": "JERUK",
+      "letters": 5
+    },
+    {
+      "id": "id-word-128",
+      "word": "APEL",
+      "letters": 4
+    },
+    {
+      "id": "id-word-129",
+      "word": "NANAS",
+      "letters": 5
+    },
+    {
+      "id": "id-word-130",
+      "word": "PEPAYA",
+      "letters": 6
+    },
+    {
+      "id": "id-word-131",
+      "word": "DURIAN",
+      "letters": 6
+    },
+    {
+      "id": "id-word-132",
+      "word": "RAMBUT",
+      "letters": 6
+    },
+    {
+      "id": "id-word-133",
+      "word": "MATA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-134",
+      "word": "TELINGA",
+      "letters": 7
+    },
+    {
+      "id": "id-word-135",
+      "word": "HIDUNG",
+      "letters": 6
+    },
+    {
+      "id": "id-word-136",
+      "word": "MULUT",
+      "letters": 5
+    },
+    {
+      "id": "id-word-137",
+      "word": "TANGAN",
+      "letters": 6
+    },
+    {
+      "id": "id-word-138",
+      "word": "KAKI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-139",
+      "word": "JARI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-140",
+      "word": "DADA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-141",
+      "word": "PERUT",
+      "letters": 5
+    },
+    {
+      "id": "id-word-142",
+      "word": "PUNGGUNG",
+      "letters": 8
+    },
+    {
+      "id": "id-word-143",
+      "word": "OTAK",
+      "letters": 4
+    },
+    {
+      "id": "id-word-144",
+      "word": "JANTUNG",
+      "letters": 7
+    },
+    {
+      "id": "id-word-145",
+      "word": "DARAH",
+      "letters": 5
+    },
+    {
+      "id": "id-word-146",
+      "word": "TULANG",
+      "letters": 6
+    },
+    {
+      "id": "id-word-147",
+      "word": "OTOT",
+      "letters": 4
+    },
+    {
+      "id": "id-word-148",
+      "word": "SEHAT",
+      "letters": 5
+    },
+    {
+      "id": "id-word-149",
+      "word": "SAKIT",
+      "letters": 5
+    },
+    {
+      "id": "id-word-150",
+      "word": "OBAT",
+      "letters": 4
+    },
+    {
+      "id": "id-word-151",
+      "word": "VAKSIN",
+      "letters": 6
+    },
+    {
+      "id": "id-word-152",
+      "word": "BERSIH",
+      "letters": 6
+    },
+    {
+      "id": "id-word-153",
+      "word": "KOTOR",
+      "letters": 5
+    },
+    {
+      "id": "id-word-154",
+      "word": "RAPI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-155",
+      "word": "KUAT",
+      "letters": 4
+    },
+    {
+      "id": "id-word-156",
+      "word": "LEMAH",
+      "letters": 5
+    },
+    {
+      "id": "id-word-157",
+      "word": "CEPAT",
+      "letters": 5
+    },
+    {
+      "id": "id-word-158",
+      "word": "LAMBAT",
+      "letters": 6
+    },
+    {
+      "id": "id-word-159",
+      "word": "TINGGI",
+      "letters": 6
+    },
+    {
+      "id": "id-word-160",
+      "word": "RENDAH",
+      "letters": 6
+    },
+    {
+      "id": "id-word-161",
+      "word": "LUAS",
+      "letters": 4
+    },
+    {
+      "id": "id-word-162",
+      "word": "SEMPIT",
+      "letters": 6
+    },
+    {
+      "id": "id-word-163",
+      "word": "JAUH",
+      "letters": 4
+    },
+    {
+      "id": "id-word-164",
+      "word": "DEKAT",
+      "letters": 5
+    },
+    {
+      "id": "id-word-165",
+      "word": "BESAR",
+      "letters": 5
+    },
+    {
+      "id": "id-word-166",
+      "word": "KECIL",
+      "letters": 5
+    },
+    {
+      "id": "id-word-167",
+      "word": "BARU",
+      "letters": 4
+    },
+    {
+      "id": "id-word-168",
+      "word": "LAMA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-169",
+      "word": "MUDA",
+      "letters": 4
+    },
+    {
+      "id": "id-word-170",
+      "word": "TUA",
+      "letters": 3
+    },
+    {
+      "id": "id-word-171",
+      "word": "RAMAI",
+      "letters": 5
+    },
+    {
+      "id": "id-word-172",
+      "word": "SEPI",
+      "letters": 4
+    },
+    {
+      "id": "id-word-173",
+      "word": "TERANG",
+      "letters": 6
+    },
+    {
+      "id": "id-word-174",
+      "word": "GELAP",
+      "letters": 5
+    },
+    {
+      "id": "id-word-175",
+      "word": "CERAH",
+      "letters": 5
+    },
+    {
+      "id": "id-word-176",
+      "word": "MENDUNG",
+      "letters": 7
+    },
+    {
+      "id": "id-word-177",
+      "word": "BASAH",
+      "letters": 5
+    },
+    {
+      "id": "id-word-178",
+      "word": "KERING",
+      "letters": 6
+    },
+    {
+      "id": "id-word-179",
+      "word": "LICIN",
+      "letters": 5
+    },
+    {
+      "id": "id-word-180",
+      "word": "KASAR",
+      "letters": 5
+    },
+    {
+      "id": "id-word-181",
+      "word": "HALUS",
+      "letters": 5
+    },
+    {
+      "id": "id-word-182",
+      "word": "LEMBUT",
+      "letters": 6
+    },
+    {
+      "id": "id-word-183",
+      "word": "KERAS",
+      "letters": 5
+    }
+  ]
+}

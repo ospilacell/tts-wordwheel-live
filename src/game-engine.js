@@ -1,14 +1,30 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const TTS = [
-  { id: 'tts-1', clue: 'Hewan peliharaan yang mengeong', answer: 'KUCING', length: 6 },
-  { id: 'tts-2', clue: 'Lawan kata panas', answer: 'DINGIN', length: 6 },
-  { id: 'tts-3', clue: 'Alat untuk melihat waktu', answer: 'JAM', length: 3 }
-];
+// The game runtime uses the same Indonesian content files served to the browser
+// prototypes. Keep IDs stable so persisted progress remains compatible.
+const TTS_BANK_PATH = new URL('../docs/indonesian-crossword-bank-seed.json', import.meta.url);
+const WORD_BANK_PATH = new URL('../docs/indonesian-wordwheel-dictionary-seed.json', import.meta.url);
+const TTS = JSON.parse(fs.readFileSync(TTS_BANK_PATH, 'utf8')).entries
+  .filter(item => item && typeof item.id === 'string' && /^[A-Z]{3,}$/.test(item.answer) && typeof item.clue === 'string')
+  .map(item => ({ id: item.id, clue: item.clue, answer: item.answer, length: item.answer.length }));
+const WORDS = JSON.parse(fs.readFileSync(WORD_BANK_PATH, 'utf8')).words
+  .map(item => item.word)
+  .filter(word => /^[A-Z]{3,9}$/.test(word));
+function canBuildWord(word, letters) {
+  const pool = [...letters];
+  for (const letter of word) {
+    const index = pool.indexOf(letter);
+    if (index < 0) return false;
+    pool.splice(index, 1);
+  }
+  return true;
+}
+// Keep the initial wheel stable for existing users while allowing every valid
+// dictionary word constructible from these letters, not only four hard-coded answers.
 const WHEEL = {
-  letters: ['B', 'O', 'L', 'A', 'R', 'D', 'J', 'A'],
-  answers: ['BOLA', 'RODA', 'LABA', 'BAJA']
+  letters: ['U', 'A', 'T', 'R', 'H', 'I', 'P', 'C'],
+  answers: [...new Set(WORDS.filter(word => canBuildWord(word, ['U', 'A', 'T', 'R', 'H', 'I', 'P', 'C'])))]
 };
 
 export class GameEngine {
